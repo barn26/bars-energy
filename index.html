@@ -841,6 +841,7 @@
                 <button class="chip-btn" onclick="setEfPercentPreset(50)">50%</button>
                 <button class="chip-btn" onclick="setEfPercentPreset(80)">80%</button>
                 <button class="chip-btn" onclick="setEfPercentPreset(100)">100%</button>
+                <button class="chip-btn" onclick="resetEfCalibration()" title="Скинути калібрування">↺ Калібр.</button>
               </div>
               <div class="muted small" style="margin-top:6px;" id="efPercentStatus">Останній зафіксований % перед запуском гени: не вказано</div>
             </div>
@@ -1383,6 +1384,9 @@
         lastEfChargeStartPercent: null,
         lastEfFuelOutSoc: null,
         efChargeAnchor: null,
+        efCalibK: 1,
+        efCalibN: 0,
+        efRefIsMeasured: false,
         efTimerRunning: false,
         efStartTs: null,
         efLastGenStopTs: null,
@@ -1775,6 +1779,31 @@
       saveEfPercentManual();
     }
 
+    // Калібрування розряду: порівнюємо реальний % із модельним споживанням між двома виміряними показаннями
+    function calibrateFromReading(pct, now) {
+      if (state.genRunning || !state.efRefIsMeasured || typeof state.efReferenceSoc !== 'number' || !state.efReferenceTs) return '';
+      const ef = computeEcoFlowLoadAndSoc(computeLearnedStats(), now);
+      const elapsedH = (now - state.efReferenceTs) / 3600000;
+      const dropPct = state.efReferenceSoc - pct;
+      if (elapsedH < 0.5 || dropPct < 3 || !(ef.whModelRaw > 1)) return '';
+      const sample = Math.max(0.3, Math.min(3, ((dropPct / 100) * ef.capWh) / ef.whModelRaw));
+      const n = Number(state.efCalibN) || 0;
+      const prev = Number(state.efCalibK) || 1;
+      state.efCalibK = +(n === 0 ? sample : prev * 0.6 + sample * 0.4).toFixed(3);
+      state.efCalibN = n + 1;
+      const note = `Калібрування: реальний розряд ${Math.round(dropPct)}% за ${formatHoursShort(elapsedH)} → множник ×${state.efCalibK.toFixed(2)}`;
+      addLog({ type: 'ef_soc', title: 'Калібрування розряду EcoFlow', detail: note, efPercentBeforeStart: null });
+      return note;
+    }
+
+    function resetEfCalibration() {
+      state.efCalibK = 1;
+      state.efCalibN = 0;
+      saveState();
+      renderAll();
+      showToast('Калібрування скинуто');
+    }
+
     function saveEfPercentManual() {
       ensureAudioContext();
       const pct = readEfPercentInput();
@@ -1783,11 +1812,14 @@
         return;
       }
       const now = Date.now();
+      let calibNote = '';
 
       if (!state.genRunning) {
         // Генератор вимкнено: це новий опорний % для відліку розряду
+        calibNote = calibrateFromReading(pct, now);
         state.efReferenceSoc = pct;
         state.efReferenceTs = now;
+        state.efRefIsMeasured = true;
         state.lastEfEndPercent = pct;
         state.webastoSurgeWhPending = 0;
         delete state.dismissedAlertKeys['ef_low_soc'];
@@ -1826,9 +1858,11 @@
           });
         }
       }
+      const pctInputEl = document.getElementById('efStartPercentInput');
+      if (pctInputEl) pctInputEl.value = '';
       saveState();
       renderAll();
-      showToast(`Записано заряд EcoFlow: ${pct}%`);
+      showToast(calibNote || `Записано заряд EcoFlow: ${pct}%`);
     }
 
     function startGenerator() {
@@ -1855,7 +1889,10 @@
       state.efChargeAnchor = null;
       state.efReferenceSoc = null;
       state.efReferenceTs = null;
+      state.efRefIsMeasured = false;
       state.webastoSurgeWhPending = 0;
+      const startInputEl = document.getElementById('efStartPercentInput');
+      if (startInputEl) startInputEl.value = '';
 
       let efDurationMs = 0;
       if (state.efTimerRunning && state.efStartTs) {
@@ -1939,6 +1976,27 @@
         endSocRound = null;
       }
 
+      // Якщо перед вимкненням введено реальний %, беремо його і калібруємо потужність заряду
+      let endMeasured = false;
+      let chargeCalibNote = '';
+      const typedEnd = readEfPercentInput();
+      if (typedEnd !== null) {
+        const hrsFromAnchor = anchorStop ? (now - anchorStop.ts) / 3600000 : 0;
+        if (anchorStop && hrsFromAnchor >= 0.25 && typedEnd - anchorStop.pct >= 3) {
+          const measuredNetW = (((typedEnd - anchorStop.pct) / 100) * capWh) / hrsFromAnchor;
+          const sampleChargeW = Math.max(100, Math.min(3600, measuredNetW + webastoDrawW));
+          const oldW = Number(state.settings.efChargePowerW) || 600;
+          const newW = Math.round(oldW * 0.5 + sampleChargeW * 0.5);
+          state.settings.efChargePowerW = newW;
+          chargeCalibNote = ` Калібрування зарядки: реально ~${Math.round(sampleChargeW)} Вт, потужність заряду в налаштуваннях ${oldW} → ${newW} Вт.`;
+          const cfgEl = document.getElementById('cfgEfChargePowerW');
+          if (cfgEl) cfgEl.value = newW;
+        }
+        endSocExact = typedEnd;
+        endSocRound = typedEnd;
+        endMeasured = true;
+      }
+
       state.genRunning = false;
       state.genStartTs = null;
       state.lastEfChargeMs = runMs;
@@ -1954,6 +2012,7 @@
       state.efLastGenStopTs = now;
       state.efReferenceSoc = endSocExact;
       state.efReferenceTs = endSocExact !== null ? now : null;
+      state.efRefIsMeasured = endMeasured;
       state.webastoSurgeWhPending = 0;
       delete state.dismissedAlertKeys['ef_charge_ready'];
       delete state.dismissedAlertKeys['ef_discharge_remind'];
@@ -1965,7 +2024,7 @@
       addLog({
         type: 'gen_stop',
         title: `Вимкнено генератор${typeof endSocRound === 'number' ? ` (EcoFlow ~${endSocRound}%)` : ''} → старт таймера EcoFlow`,
-        detail: `Заряджало EcoFlow: ${formatDuration(runMs)} (${formatHoursShort(runHours)})${chargeRangeNote}. Автоматично запущено таймер EcoFlow.`,
+        detail: `Заряджало EcoFlow: ${formatDuration(runMs)} (${formatHoursShort(runHours)})${chargeRangeNote}. Автоматично запущено таймер EcoFlow.${chargeCalibNote}`,
         durationMs: runMs,
         chargeDurationMs: runMs,
         efPercentBeforeStart: typeof startPct === 'number' ? startPct : null,
@@ -1974,7 +2033,7 @@
       });
       saveState();
       renderAll();
-      showToast(`Заряджало EcoFlow: ${formatDuration(runMs)} · Таймер EcoFlow запущено`);
+      showToast(`Заряджало EcoFlow: ${formatDuration(runMs)} · Таймер EcoFlow запущено${chargeCalibNote ? ' · зарядку відкалібровано' : ''}`);
     }
 
     function refuelGenerator() {
@@ -2348,6 +2407,7 @@
           state.efLastGenStopTs = now;
           state.efReferenceSoc = stoppedSocExact;
           state.efReferenceTs = stoppedSocExact !== null ? now : null;
+          state.efRefIsMeasured = typedNowPct !== null;
           state.webastoSurgeWhPending = 0;
           delete state.dismissedAlertKeys['ef_charge_ready'];
           delete state.dismissedAlertKeys['ef_discharge_remind'];
@@ -2930,9 +2990,11 @@
 
       const webastoW = getCurrentWebastoWatts(now);
       const isGlowPlug = state.webastoRunning && state.webastoStartTs && (now - state.webastoStartTs) < 120000;
-      const totalLoadW = effectiveBaseW + webastoW;
+      const calibK = Math.max(0.3, Math.min(3, Number(state.efCalibK) || 1));
+      const rawTotalLoadW = effectiveBaseW + webastoW;
+      const totalLoadW = Math.round(rawTotalLoadW * calibK);
       const drainPctPerHour = (totalLoadW / capWh) * 100;
-      const drainMultiplier = effectiveBaseW > 0 ? (totalLoadW / effectiveBaseW) : 1;
+      const drainMultiplier = effectiveBaseW > 0 ? (rawTotalLoadW / effectiveBaseW) : 1;
 
       // Розрахунок витраченої енергії з моменту останнього опорного % (efReferenceTs)
       let estSoc = null;
@@ -2977,7 +3039,7 @@
           whConsumedSinceRef += state.webastoSurgeWhPending;
         }
 
-        const pctDropped = (whConsumedSinceRef / capWh) * 100;
+        const pctDropped = ((whConsumedSinceRef * calibK) / capWh) * 100;
         estSoc = Math.max(0, Math.min(100, +(state.efReferenceSoc - pctDropped).toFixed(1)));
         const remWh = (estSoc / 100) * capWh;
         remainingHours = totalLoadW > 0 ? (remWh / totalLoadW) : null;
@@ -2992,7 +3054,9 @@
         drainPctPerHour,
         drainMultiplier,
         estSoc,
-        whConsumedSinceRef,
+        whConsumedSinceRef: whConsumedSinceRef * calibK,
+        whModelRaw: whConsumedSinceRef,
+        calibK,
         remainingHours
       };
     }
@@ -3551,7 +3615,7 @@
         } else if (typeof efLoad.estSoc === 'number') {
           socVal = efLoad.estSoc;
           trend = `⬇ −${efLoad.drainPctPerHour.toFixed(1)}%/год`;
-          note = `Навантаження ${efLoad.totalLoadW} Вт · вистачить ~${formatHoursShort(efLoad.remainingHours)}`;
+          note = `Навантаження ${efLoad.totalLoadW} Вт · вистачить ~${formatHoursShort(efLoad.remainingHours)}${(state.efCalibN || 0) > 0 ? ` · калібр. ×${efLoad.calibK.toFixed(2)} (${state.efCalibN})` : ' · ще не відкалібровано'}`;
         } else {
           note = 'Вкажіть поточний % EcoFlow нижче — далі він рахуватиметься сам.';
         }
@@ -4123,7 +4187,7 @@
       const efLoad = computeEcoFlowLoadAndSoc(stats, now);
       const thr = Number(s.efLowSocAlert) || 20;
       let loadW = efLoad.totalLoadW;
-      if (state.webastoRunning) loadW = efLoad.effectiveBaseW + getWebastoModeInfo(state.webastoMode).watts;
+      if (state.webastoRunning) loadW = (efLoad.effectiveBaseW + getWebastoModeInfo(state.webastoMode).watts) * efLoad.calibK;
       if (!state.genRunning && typeof efLoad.estSoc === 'number' && efLoad.estSoc > thr && loadW > 0) {
         const hrs = (((efLoad.estSoc - thr) / 100) * efLoad.capWh) / loadW;
         add('ef_low_soc', now + hrs * 3600000,
