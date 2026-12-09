@@ -1,0 +1,4288 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="БАРС" />
+  <title>БАРС · Інтелектуальний нагадувач (Генератор · EcoFlow · Вебаста)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --bg-2: #0f1626;
+      --card: rgba(17, 25, 43, 0.88);
+      --card-solid: #11192b;
+      --border: rgba(56, 189, 248, 0.2);
+      --border-strong: rgba(168, 85, 247, 0.42);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --cyan-glow: rgba(34, 211, 238, 0.25);
+      --purple: #a855f7;
+      --purple-glow: rgba(168, 85, 247, 0.25);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.14), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 88px;
+      line-height: 1.45;
+    }
+
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: rgba(9, 13, 22, 0.86);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: 0.4px;
+      color: var(--cyan);
+      text-shadow: 0 0 14px var(--cyan-glow);
+    }
+
+    .brand-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .clock-pill {
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-time {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    .clock-date {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 14px 14px 20px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card.neon-purple {
+      border-color: var(--border-strong);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .collapse-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: var(--cyan);
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease, transform 0.14s ease;
+    }
+
+    .collapse-btn:hover {
+      background: rgba(34, 211, 238, 0.14);
+    }
+
+    .card.collapsed {
+      padding-bottom: 12px;
+    }
+
+    .card.collapsed .card-header {
+      margin-bottom: 0;
+    }
+
+    .card.collapsed .card-body {
+      display: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .badge-on {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.38);
+    }
+
+    .badge-off {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+
+    .badge-wait {
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+      border-color: rgba(34, 211, 238, 0.38);
+    }
+
+    .badge-alert {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.45);
+      animation: pulseBadge 1.5s infinite;
+    }
+
+    @keyframes pulseBadge {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.28); }
+      50% { box-shadow: 0 0 12px 2px rgba(245, 158, 11, 0.38); }
+    }
+
+    .alert-banner-live {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(168, 85, 247, 0.16));
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: none;
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.16);
+    }
+
+    .alert-banner-live.active {
+      display: block;
+    }
+
+    .alert-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .alert-banner-title {
+      font-weight: 800;
+      color: #fde68a;
+      font-size: 0.95rem;
+    }
+
+    .alert-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .alert-row {
+      background: rgba(9, 13, 22, 0.68);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .grid-2, .grid-3, .grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .timer-box {
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .timer-box.highlight-charge {
+      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(12, 26, 24, 0.72);
+    }
+
+    .timer-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .timer-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan);
+    }
+
+    .timer-val.green {
+      color: #4ade80;
+    }
+
+    .timer-val.purple {
+      color: #c084fc;
+    }
+
+    .timer-val.amber {
+      color: #fbbf24;
+    }
+
+    .ef-soc-box {
+      background: rgba(14, 22, 38, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .ef-soc-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .ef-soc-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      min-height: 54px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: #fff;
+      background: #1e293b;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.28), rgba(21, 128, 61, 0.35));
+      border-color: rgba(74, 222, 128, 0.55);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.18);
+    }
+
+    .btn-stop {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(185, 28, 28, 0.35));
+      border-color: rgba(248, 113, 113, 0.55);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.18);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.24), rgba(168, 85, 247, 0.24));
+      border-color: rgba(34, 211, 238, 0.5);
+    }
+
+    .btn-ghost {
+      min-height: 44px;
+      background: rgba(15, 23, 42, 0.85);
+      border-color: rgba(148, 163, 184, 0.25);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+
+    .p-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    @media (max-width: 480px) {
+      .p-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .p-btn {
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .p-btn.active {
+      background: linear-gradient(135deg, var(--purple), #7e22ce);
+      border-color: #e9d5ff;
+      color: #fff;
+      box-shadow: 0 0 16px var(--purple-glow);
+    }
+
+    .hints-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hint-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(9, 13, 22, 0.78);
+      border-left: 4px solid var(--cyan);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.9rem;
+    }
+
+    .hint-item.warn {
+      border-left-color: var(--amber);
+    }
+
+    .hint-item.action {
+      border-left-color: var(--purple);
+    }
+
+    .hint-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .inline-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    input, select, textarea {
+      background: rgba(9, 13, 22, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.16);
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      padding: 6px 0;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(9, 13, 22, 0.75);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--cyan);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .small {
+      font-size: 0.78rem;
+    }
+
+    .pill-stat {
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .pill-stat .num {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .alert-banner {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+    }
+
+    details.memo-details {
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+
+    details.memo-details summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: #c084fc;
+      list-style: none;
+    }
+
+    details.memo-details[open] summary {
+      margin-bottom: 8px;
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(9, 13, 22, 0.94);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      gap: 4px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 6px 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .nav-btn.active {
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    footer.app-footer {
+      text-align: center;
+      padding: 14px 10px 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 8, 15, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: #11192b;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fca5a5;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--cyan);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 60;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">БАРС · ЕНЕРГО- І ТЕПЛО-АСИСТЕНТ</div>
+      <div class="brand-sub">Офлайн нагадувач · Звук і сповіщення · Пам'ятка Вебаста</div>
+    </div>
+    <div class="clock-pill">
+      <div class="clock-time" id="liveClock">--:--:--</div>
+      <div class="clock-date" id="liveDate">--.--.----</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ВКЛАДКА 1: ПУЛЬТ -->
+    <section id="tab-control" class="tab-panel active">
+      <!-- АКТИВНІ НАГАДУВАННЯ НА ЕКРАНІ -->
+      <div class="alert-banner-live" id="activeAlertsBanner">
+        <div class="alert-banner-top">
+          <div class="alert-banner-title">🔔 Спрацювало нагадування!</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="chip-btn" onclick="replayAlertSound()">🔊 Повторити звук</button>
+            <button class="chip-btn" onclick="snoozeAlerts(15)">💤 Відкласти на 15 хв</button>
+            <button class="chip-btn" onclick="dismissAllAlerts()">✓ Прийнято</button>
+          </div>
+        </div>
+        <div class="alert-list" id="activeAlertsList"></div>
+      </div>
+
+      <div class="card neon-purple" data-card-id="smart_hints">
+        <div class="card-header">
+          <h2 class="card-title">🧠 Розумні підказки та навчання</h2>
+          <div class="card-header-right">
+            <span class="badge badge-wait" id="alertStatusBadge">🔊 Звук увімкнено</span>
+            <span class="badge badge-wait" id="cyclesCountBadge">Циклів: 0</span>
+            <button class="collapse-btn" data-collapse-btn="smart_hints" onclick="toggleCard('smart_hints')" aria-label="Згорнути або розгорнути">▾</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="hints-list" id="smartHints"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- ГЕНЕРАТОР + ECOFLOW -->
+        <div class="card" data-card-id="gen_ecoflow">
+          <div class="card-header">
+            <h2 class="card-title">⚡ Генератор та EcoFlow</h2>
+            <div class="card-header-right">
+              <span class="badge badge-off" id="genBadge">Генератор вимкнено</span>
+              <button class="collapse-btn" data-collapse-btn="gen_ecoflow" onclick="toggleCard('gen_ecoflow')" aria-label="Згорнути або розгорнути">▾</button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="timer-box">
+              <div class="timer-label" id="genTimerLabel">Стан генератора</div>
+              <div class="timer-val" id="genTimerVal">00:00:00</div>
+              <div class="muted small" id="genSubInfo">Останній цикл: ще немає даних</div>
+            </div>
+
+            <div class="timer-box highlight-charge">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <div class="timer-label" id="efChargeLabel" style="margin-bottom:0;">Скільки часу заряджає EcoFlow (від генератора)</div>
+                <button class="chip-btn" id="btnEditChargeStartPct" onclick="editCurrentChargeStartPercent()" style="display:none;">✎ Старт %</button>
+              </div>
+              <div class="timer-val green" id="efChargeVal">00:00:00</div>
+              <div class="muted small" id="efChargeSubInfo">Запускається разом із генератором та фіксує тривалість зарядки</div>
+            </div>
+
+            <div class="timer-box">
+              <div class="timer-label" id="efTimerLabel">Таймер EcoFlow (після вимкнення генератора)</div>
+              <div class="timer-val purple" id="efTimerVal">00:00:00</div>
+              <div class="muted small" id="efSubInfo">Рахує: скільки тримає станція / скільки минуло до наступного підзаряду</div>
+              <div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.16);" id="efLoadBox">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="small" style="color:#e2e8f0; font-weight:700;" id="efLoadHeader">⚡ Навантаження на EcoFlow: —</span>
+                  <span class="badge badge-wait" id="efEstSocBadge">Оцінка заряду: —</span>
+                </div>
+                <div class="muted small" style="margin-top:4px;" id="efLoadDetail">Вкажіть поточний % EcoFlow або запустіть цикл, щоб рахувати прискорений розряд від Вебасти (P-01…P-06).</div>
+              </div>
+            </div>
+
+            <!-- РУЧНИЙ ВВІД ЗАРЯДУ ECOFLOW -->
+            <div class="ef-soc-box">
+              <div class="timer-label">🔋 Поточний заряд EcoFlow (%) — для розрахунку розряду та старту гени</div>
+              <div class="ef-soc-row">
+                <input type="number" id="efStartPercentInput" min="0" max="100" step="1" placeholder="Напр. 80 або 25 (%)" style="flex:1; min-width:110px;" />
+                <button class="btn btn-ghost" style="min-height:40px; padding:6px 12px;" onclick="saveEfPercentManual()">Записати %</button>
+              </div>
+              <div class="ef-soc-presets">
+                <button class="chip-btn" onclick="setEfPercentPreset(20)">20%</button>
+                <button class="chip-btn" onclick="setEfPercentPreset(30)">30%</button>
+                <button class="chip-btn" onclick="setEfPercentPreset(50)">50%</button>
+                <button class="chip-btn" onclick="setEfPercentPreset(80)">80%</button>
+                <button class="chip-btn" onclick="setEfPercentPreset(100)">100%</button>
+              </div>
+              <div class="muted small" style="margin-top:6px;" id="efPercentStatus">Останній зафіксований % перед запуском гени: не вказано</div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn-start" id="btnGenStart" onclick="startGenerator()">▶ Увімкнути Гена</button>
+              <button class="btn btn-stop" id="btnGenStop" onclick="stopGenerator()">⏹ Вимкнути Гена</button>
+            </div>
+
+            <div class="inline-form">
+              <input type="number" id="genFuelLiters" step="0.5" min="0.5" placeholder="Літрів долито або задати бак" style="flex:1; min-width:140px;" />
+              <button class="btn btn-cyan" style="min-height:44px;" onclick="refuelGenerator()">⛽ Долити</button>
+              <button class="btn btn-ghost" style="min-height:44px;" onclick="setFuelExactManual('gen')">✎ Задати</button>
+            </div>
+            <div class="inline-form" style="margin-top:6px;">
+              <button class="chip-btn" onclick="fillTankFull('gen')">🛢 Повний бак</button>
+              <button class="chip-btn" onclick="markFuelEmpty('gen')">⚠️ Пальне під нуль (0 л)</button>
+            </div>
+            <div class="muted small" style="margin-top:6px;" id="genFuelStatus">Залишок пального в баку Гени: не задано</div>
+          </div>
+        </div>
+
+        <!-- ВЕБАСТА P1-P6 -->
+        <div class="card" data-card-id="webasto_modes">
+          <div class="card-header">
+            <h2 class="card-title">🔥 Вебаста (режими P-01…P-06)</h2>
+            <div class="card-header-right">
+              <span class="badge badge-off" id="webastoBadge">Вимкнено</span>
+              <button class="collapse-btn" data-collapse-btn="webasto_modes" onclick="toggleCard('webasto_modes')" aria-label="Згорнути або розгорнути">▾</button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="timer-box">
+              <div class="timer-label" id="webastoTimerLabel">Поточний стан обігрівача</div>
+              <div class="timer-val amber" id="webastoTimerVal">00:00:00</div>
+              <div class="muted small" id="webastoModeInfo">Активний режим: P-02 · Прогноз дизелю: —</div>
+              <div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.16); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="small" id="webastoBurnOffStatus" style="color:#cbd5e1;">🔥 Пропалювання сажі (P-05/P-06): —</span>
+                <button class="chip-btn" id="btnStartBurnOff" onclick="startBurnOffMode('P-06')">🔥 Пропалити на P-06 (15–20 хв)</button>
+              </div>
+            </div>
+
+            <div class="timer-box">
+              <div class="timer-label" id="webastoIdleLabel">Таймер простою Вебасти (скільки часу вимкнена)</div>
+              <div class="timer-val purple" id="webastoIdleVal">00:00:00</div>
+              <div class="muted small" id="webastoIdleInfo">Запускається автоматично після вимкнення обігрівача</div>
+            </div>
+
+            <div class="muted small">Оберіть режим (можна перемикати на ходу під час роботи):</div>
+            <div class="p-grid" id="pModeButtons"></div>
+
+            <div class="btn-row">
+              <button class="btn btn-start" id="btnWebStart" onclick="startWebasto()">▶ Запуск Вебасти</button>
+              <button class="btn btn-stop" id="btnWebStop" onclick="stopWebasto()">⏹ Вимкнення (продувка)</button>
+            </div>
+
+            <div class="inline-form">
+              <input type="number" id="webastoFuelLiters" step="0.2" min="0.2" placeholder="Літрів дизелю або задати бак" style="flex:1; min-width:140px;" />
+              <button class="btn btn-cyan" style="min-height:44px;" onclick="refuelWebasto()">🛢 Долити</button>
+              <button class="btn btn-ghost" style="min-height:44px;" onclick="setFuelExactManual('webasto')">✎ Задати</button>
+            </div>
+            <div class="inline-form" style="margin-top:6px;">
+              <button class="chip-btn" onclick="fillTankFull('webasto')">🛢 Повний бак</button>
+              <button class="chip-btn" onclick="markFuelEmpty('webasto')">⚠️ Дизель під нуль (0 л)</button>
+            </div>
+            <div class="muted small" style="margin-top:6px;" id="webastoFuelStatus">Дизель в баку Вебасти: не задано</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 2: ПАМ'ЯТКА ВЕБАСТА -->
+    <section id="tab-memo" class="tab-panel">
+      <div class="alert-banner">
+        <strong>КРИТИЧНО:</strong> ЗАБОРОНЕНО висмикувати живлення з АКБ/EcoFlow під час роботи — розпечений до ~200 °C теплообмінник без обдуву розплавить корпус і плату керування. Завжди вимикайте кнопкою та чекайте повної зупинки вентилятора (2–3 хв продувки).
+      </div>
+
+      <div class="card neon-purple" data-card-id="memo_modes_table">
+        <div class="card-header">
+          <h2 class="card-title">📋 Зведена таблиця режимів потужності P-01 – P-06</h2>
+          <div class="card-header-right">
+            <span class="badge badge-wait">5-кнопковий пульт</span>
+            <button class="collapse-btn" data-collapse-btn="memo_modes_table" onclick="toggleCard('memo_modes_table')" aria-label="Згорнути або розгорнути">▾</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Режим</th>
+                  <th>Темп. котла</th>
+                  <th>Вихід з сопла</th>
+                  <th>Норма дизелю</th>
+                  <th>Вивчено по факту</th>
+                  <th>Струм / Потужність*</th>
+                  <th>Коли використовувати</th>
+                </tr>
+              </thead>
+              <tbody id="memoModesTableBody"></tbody>
+            </table>
+          </div>
+          <div class="muted small" style="margin-top:6px;">
+            *Під час старту (перші 1,5–2 хв) та продувки при вимкненні працює свічка розжарювання — струм зростає до 8–10 А (95–120 Вт).
+          </div>
+        </div>
+      </div>
+
+      <div class="card" data-card-id="memo_temp_limits">
+        <div class="card-header">
+          <h2 class="card-title">🌡️ Температурні норми та критичні межі (два датчики)</h2>
+          <div class="card-header-right">
+            <button class="collapse-btn" data-collapse-btn="memo_temp_limits" onclick="toggleCard('memo_temp_limits')" aria-label="Згорнути або розгорнути">▾</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Показник на екрані</th>
+                  <th>Робоча норма</th>
+                  <th>Критичний поріг</th>
+                  <th>Що відбувається при перевищенні</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Температура котла</strong> (теплообмінник, вища цифра)</td>
+                  <td>150–230 °C (300–450 °F)</td>
+                  <td>240–270 °C (465–520 °F)</td>
+                  <td>Аварійне вимкнення насоса, помилка Е-02 / Е-08, продувка на макс. обертах.</td>
+                </tr>
+                <tr>
+                  <td><strong>Температура в пульті</strong> (повітря в корпусі, нижча цифра)</td>
+                  <td>18–45 °C (65–113 °F)</td>
+                  <td>Понад 50 °C (122 °F)</td>
+                  <td>Вбудований у корпус пульт гріється від кожуха (~35–45 °C при +20 °C у приміщенні).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" data-card-id="memo_buttons_errors">
+        <div class="card-header">
+          <h2 class="card-title">🎛️ Кнопки, комбінації та коди помилок</h2>
+          <div class="card-header-right">
+            <button class="collapse-btn" data-collapse-btn="memo_buttons_errors" onclick="toggleCard('memo_buttons_errors')" aria-label="Згорнути або розгорнути">▾</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Кнопка / Комбінація / Код</th>
+                  <th>Дія / Причина</th>
+                  <th>Практична примітка</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Живлення</strong></td>
+                  <td>Увімкнення та штатне вимкнення</td>
+                  <td>Вентилятор продуває котел 2–3 хв до повної зупинки.</td>
+                </tr>
+                <tr>
+                  <td><strong>Ключ</strong> (ліва верхня)</td>
+                  <td>Перемикання режимів (Потужність P / Температура °С / Вентиляція без нагріву)</td>
+                  <td>Для EcoFlow вигідніше тримати ручний режим P-02/P-03 замість частих пусків.</td>
+                </tr>
+                <tr>
+                  <td><strong>ОК</strong> (ліва нижня)</td>
+                  <td>Перегляд параметрів (Годинник / Темп. повітря / Вольтаж АКБ / Темп. котла)</td>
+                  <td>Зручно контролювати просадку напруги при старті.</td>
+                </tr>
+                <tr>
+                  <td><strong>Утримання (3–5 с)</strong> / <strong>Ключ + ...</strong></td>
+                  <td>°F ↔ °C або прив'язка брелока / ручна прокачка пального (020 с у вимкн. стані)</td>
+                  <td>У сервісне меню (1234 / 1688) без потреби не лізти.</td>
+                </tr>
+                <tr>
+                  <td><strong>Е-01 / Е-02</strong></td>
+                  <td>Падіння напруги (&lt;10,5 В при старті) або перенапруга</td>
+                  <td>Перевірити АКБ/EcoFlow і контакти живлення.</td>
+                </tr>
+                <tr>
+                  <td><strong>Е-03 / Е-04 / Е-08 / Е-10</strong></td>
+                  <td>Свічка розжарювання (Е-03), насос/фішка (Е-04), невдалий розпал/повітря/дизель/перегрів (Е-08/Е-10)</td>
+                  <td>Щоденне пропалювання на P-05/P-06 15–20 хв прибирає сажу.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details class="memo-details">
+            <summary>Повний текст пам'ятки (Клімат-контроль, профілактика та регламент)</summary>
+            <div class="small" style="white-space: pre-line; color: #cbd5e1;" id="fullMemoText"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 3: ЖУРНАЛ ТА НАВЧАННЯ -->
+    <section id="tab-journal" class="tab-panel">
+      <div class="card neon-purple" data-card-id="shift_summary">
+        <div class="card-header">
+          <h2 class="card-title">📅 Зведення витрат за добу / зміну</h2>
+          <div class="card-header-right">
+            <select id="shiftPeriodSelect" onchange="renderJournalAndStats()" style="padding:5px 8px; font-size:0.8rem;">
+              <option value="24h">За останні 24 год (доба)</option>
+              <option value="12h">За останні 12 год (зміна)</option>
+              <option value="today">Від початку доби (00:00)</option>
+              <option value="7d">За останні 7 діб</option>
+            </select>
+            <button class="collapse-btn" data-collapse-btn="shift_summary" onclick="toggleCard('shift_summary')" aria-label="Згорнути або розгорнути">▾</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="grid-4" id="shiftSummaryMetrics"></div>
+        </div>
+      </div>
+
+      <div class="card" data-card-id="motohours_service">
+        <div class="card-header">
+          <h2 class="card-title">🛠️ Мотогодини та регламент обслуговування</h2>
+          <div class="card-header-right">
+            <button class="collapse-btn" data-collapse-btn="motohours_service" onclick="toggleCard('motohours_service')" aria-label="Згорнути або розгорнути">▾</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="grid-2" id="motohoursCards"></div>
+        </div>
+      </div>
+
+      <div class="card" data-card-id="learned_stats">
+        <div class="card-header">
+          <h2 class="card-title">📊 Чого навчилася програма</h2>
+          <div class="card-header-right">
+            <button class="btn btn-ghost" style="min-height:36px; padding:6px 10px;" onclick="recalculateStats()">🔄 Перерахувати</button>
+            <button class="collapse-btn" data-collapse-btn="learned_stats" onclick="toggleCard('learned_stats')" aria-label="Згорнути або розгорнути">▾</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="grid-4" id="learnedMetrics"></div>
+        </div>
+      </div>
+
+      <div class="card" data-card-id="events_journal">
+        <div class="card-header">
+          <h2 class="card-title">🕒 Журнал подій і циклів</h2>
+          <div class="card-header-right">
+            <button class="btn btn-ghost btn-danger" style="min-height:36px; padding:6px 10px;" onclick="openClearJournalModal()">🔒 Очистити журнал</button>
+            <button class="collapse-btn" data-collapse-btn="events_journal" onclick="toggleCard('events_journal')" aria-label="Згорнути або розгорнути">▾</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="inline-form" style="margin-top:0; margin-bottom:10px;">
+            <select id="journalFilterSelect" onchange="renderJournalAndStats()" style="padding:7px 10px; font-size:0.84rem;">
+              <option value="all">Усі події</option>
+              <option value="gen_ef">⚡ Генератор та EcoFlow</option>
+              <option value="webasto">🔥 Вебаста (режими / пропалювання)</option>
+              <option value="fuel_service">⛽ Пальне / Мастило / ТО</option>
+            </select>
+            <input type="search" id="journalSearchInput" oninput="renderJournalAndStats()" placeholder="Пошук у журналі (P-06, 80%, мастило, заправка...)" style="flex:1; min-width:180px; padding:7px 10px; font-size:0.84rem;" />
+            <button class="chip-btn" onclick="resetJournalFilters()">Скинути</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Час</th>
+                  <th>Подія</th>
+                  <th>Деталі / Тривалість</th>
+                  <th>Дія</th>
+                </tr>
+              </thead>
+              <tbody id="journalBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 4: ДАНІ ТА НАЛАШТУВАННЯ -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card neon-purple">
+        <div class="card-header">
+          <h2 class="card-title">🔔 Звукові сигнали та сповіщення</h2>
+          <div class="card-header-right">
+            <span class="badge badge-wait" id="browserNotifStatus">Сповіщення браузера: —</span>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="toggle-label">
+              <input type="checkbox" id="cfgSoundEnabled" />
+              <span>Звуковий сигнал при спрацюванні нагадувань</span>
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="cfgVibrationEnabled" />
+              <span>Вібросигнал на пристрої (де підтримується)</span>
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="cfgBrowserNotifEnabled" />
+              <span>Системні сповіщення браузера (коли вкладка відкрита або у фоні)</span>
+            </label>
+          </div>
+          <div>
+            <label class="muted small">Інтервал повтору звуку / нагадування (хвилин)</label>
+            <input type="number" id="cfgAlertRepeatMin" min="1" max="120" step="1" style="width:100%; margin-top:4px;" />
+            <div class="muted small" style="margin-top:6px;">
+              Звук генерується офлайн через Web Audio API (окремі тони для EcoFlow, генератора і малого пального). Для звуку застосунок має бути відкритим на екрані.
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid rgba(148,163,184,0.18);">
+          <div class="card-title" style="font-size:0.94rem; margin-bottom:8px;">🌙 Режим «Тиша / Ніч» для нагадувань</div>
+          <div class="grid-2">
+            <div>
+              <label class="toggle-label">
+                <input type="checkbox" id="cfgQuietModeEnabled" />
+                <span>Увімкнути розклад «Тиша / Ніч» (без звуку і вібрації у вказані години)</span>
+              </label>
+              <label class="toggle-label">
+                <input type="checkbox" id="cfgQuietAllowCritical" />
+                <span>Пропускати звук лише для критичних попереджень (закінчення пального / розряд EcoFlow)</span>
+              </label>
+            </div>
+            <div class="grid-2" style="gap:8px;">
+              <div>
+                <label class="muted small">Початок тиші (год:хв)</label>
+                <input type="time" id="cfgQuietStartTime" style="width:100%; margin-top:4px;" />
+              </div>
+              <div>
+                <label class="muted small">Кінець тиші (год:хв)</label>
+                <input type="time" id="cfgQuietEndTime" style="width:100%; margin-top:4px;" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inline-form" style="margin-top:12px;">
+          <button class="btn btn-cyan" onclick="requestAndTestAlerts()">🔊 Дозволити сповіщення і тест звуку</button>
+          <button class="btn btn-ghost" onclick="testSingleTone('ef')">Тест: EcoFlow</button>
+          <button class="btn btn-ghost" onclick="testSingleTone('gen')">Тест: Генератор</button>
+          <button class="btn btn-ghost" onclick="testSingleTone('fuel')">Тест: Пальне</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">⚙️ Пороги навчання та нагадувань</h2>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="muted small">Ємність EcoFlow (Вт·год, напр. Delta 2 = 1024, River 2 Max = 512, River 2 Pro = 768)</label>
+            <input type="number" id="cfgEfCapacityWh" min="100" max="10000" step="1" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Фонове навантаження на EcoFlow без Вебасти (Вт, роутер/світло/зарядки)</label>
+            <input type="number" id="cfgEfBaseLoadW" min="0" max="2000" step="5" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Поріг низького заряду EcoFlow для нагадування (%)</label>
+            <input type="number" id="cfgEfLowSocAlert" min="5" max="80" step="1" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Поріг таймера EcoFlow для підказки заряду (год)</label>
+            <input type="number" id="cfgEfRemindHours" min="0.5" max="48" step="0.5" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Мінімум повторів для «впевненої» підказки (циклів)</label>
+            <input type="number" id="cfgMinRepeats" min="1" max="20" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Попередження про малий залишок пального (годин)</label>
+            <input type="number" id="cfgLowFuelHours" min="0.5" max="24" step="0.5" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Середня витрата Генератора за замовчуванням (л/год)</label>
+            <input type="number" id="cfgDefaultGenRate" min="0.1" max="10" step="0.1" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Інтервал нагадування пропалювання сажі (годин)</label>
+            <input type="number" id="cfgBurnOffIntervalHours" min="6" max="72" step="1" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Тривалість пропалювання на P-05/P-06 (хвилин)</label>
+            <input type="number" id="cfgBurnOffTargetMinutes" min="10" max="45" step="1" style="width:100%; margin-top:4px;" />
+          </div>
+          <div style="display:flex; align-items:center;">
+            <label class="toggle-label">
+              <input type="checkbox" id="cfgBurnOffRemindEnabled" />
+              <span>Нагадувати про щоденне пропалювання Вебасти (P-05 / P-06)</span>
+            </label>
+          </div>
+          <div>
+            <label class="muted small">Регламент заміни мастила Генератора (мотогодин, напр. 25–50)</label>
+            <input type="number" id="cfgGenOilIntervalHours" min="5" max="500" step="1" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Регламент обслуговування/чистки Вебасти (мотогодин, напр. 150)</label>
+            <input type="number" id="cfgWebastoServiceIntervalHours" min="20" max="1000" step="5" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Об'єм бака Генератора для «Повний бак» (л)</label>
+            <input type="number" id="cfgGenTankLiters" min="1" max="200" step="0.5" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Об'єм бака Вебасти для «Повний бак» (л)</label>
+            <input type="number" id="cfgWebastoTankLiters" min="1" max="200" step="0.5" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Потужність заряду EcoFlow від генератора (Вт, напр. 500–800)</label>
+            <input type="number" id="cfgEfChargePowerW" min="100" max="3600" step="25" style="width:100%; margin-top:4px;" />
+          </div>
+        </div>
+        <div class="inline-form" style="margin-top:12px;">
+          <button class="btn btn-cyan" onclick="saveSettings()">💾 Зберегти налаштування</button>
+        </div>
+      </div>
+
+      <div class="card neon-purple">
+        <div class="card-header">
+          <h2 class="card-title">📡 Push-сповіщення при закритому застосунку</h2>
+          <div class="card-header-right">
+            <span class="badge badge-off" id="pushStatusBadge">Push: вимкнено</span>
+          </div>
+        </div>
+        <p class="muted small">Потрібен власний безкоштовний Cloudflare Worker (інструкція у файлі SETUP.md). Застосунок передає йому розклад прогнозованих нагадувань, і Worker надсилає push, навіть якщо застосунок закрито. Розклад оновлюється, коли ви відкриваєте застосунок, виконуєте в ньому дію або згортаєте його. Токен потрапляє і в JSON-резервну копію — не діліться нею.</p>
+        <div class="grid-2">
+          <div>
+            <label class="muted small">Адреса Worker (https://…workers.dev)</label>
+            <input type="url" id="cfgPushWorkerUrl" placeholder="https://bars-push.ваш-акаунт.workers.dev" autocomplete="off" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Токен доступу (API_TOKEN із Worker)</label>
+            <input type="password" id="cfgPushToken" autocomplete="off" style="width:100%; margin-top:4px;" />
+          </div>
+        </div>
+        <div class="inline-form" style="margin-top:12px;">
+          <button class="btn btn-cyan" onclick="enablePush()">📡 Підключити push</button>
+          <button class="btn btn-ghost" onclick="testPush()">Тест push</button>
+          <button class="btn btn-ghost btn-danger" onclick="disablePush()">Вимкнути</button>
+        </div>
+        <div class="muted small" style="margin-top:8px;" id="pushStatusText">Не підключено.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">💾 Резервна копія бази (JSON)</h2>
+        </div>
+        <p class="muted small">Усі дані зберігаються локально на пристрої. Експортуйте JSON перед очищенням браузера або переносом на інший пристрій.</p>
+        <div class="btn-row">
+          <button class="btn btn-cyan" onclick="exportBackup()">⬇ Експортувати JSON</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('importFileInput').click()">⬆ Імпортувати JSON</button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" onchange="importBackup(event)" />
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      © 2026 Всі права захищені | РОЗРОБИВ: НАКОНЕЧНИЙ ВОЛОДИМИР МИХАЙЛОВИЧ · РОЗРОБИВ: НАКОНЕЧНИЙ В. М. "БАРС"
+    </footer>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tab-control" onclick="switchTab('tab-control', this)">
+      <span>🎛️</span><span>Пульт</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-memo" onclick="switchTab('tab-memo', this)">
+      <span>🔥</span><span>Пам'ятка</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-journal" onclick="switchTab('tab-journal', this)">
+      <span>📊</span><span>Журнал</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-settings" onclick="switchTab('tab-settings', this)">
+      <span>⚙️</span><span>Дані</span>
+    </button>
+  </nav>
+
+  <div class="modal-backdrop" id="clearJournalModal" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
+    <div class="modal-box">
+      <h3 class="modal-title" id="clearModalTitle">⚠️ Захист від випадкового очищення</h3>
+      <p class="muted small" style="margin:0 0 10px;">
+        Ця дія видалить усі записи журналу та вивчену статистику (мотогодини збережуться). Перед видаленням автоматично завантажиться JSON-бекап. Щоб підтвердити, введіть слово <strong style="color:#fff;">ОЧИСТИТИ</strong>:
+      </p>
+      <input type="text" id="clearConfirmInput" placeholder="Введіть ОЧИСТИТИ" oninput="validateClearJournalInput()" style="width:100%; margin-bottom:12px;" />
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn btn-ghost" onclick="closeClearJournalModal()">Скасувати</button>
+        <button class="btn btn-stop" id="confirmClearBtn" disabled onclick="clearJournal()">Підтвердити очищення</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'bars_energy_heat_assistant_v1';
+    const MAX_LOGS = 1000;
+
+    const WEBASTO_MODES = [
+      { code: 'P-01', boiler: '115–140 °C', nozzle: '55–68 °C', normRate: 0.135, normText: '~0,12–0,15 л/год', watts: 12, current: '0,8–1,2 А (10–14 Вт)', usage: 'Підтримка тепла, економія заряду.' },
+      { code: 'P-02', boiler: '135–160 °C', nozzle: '65–78 °C', normRate: 0.20, normText: '~0,18–0,22 л/год', watts: 18, current: '1,2–1,6 А (15–20 Вт)', usage: 'Тихий нічний режим у малому приміщенні.' },
+      { code: 'P-03', boiler: '155–180 °C', nozzle: '75–88 °C', normRate: 0.265, normText: '~0,24–0,29 л/год', watts: 23, current: '1,7–2,2 А (20–26 Вт)', usage: 'Оптимальний баланс (тепло / витрата).' },
+      { code: 'P-04', boiler: '175–200 °C', nozzle: '85–98 °C', normRate: 0.34, normText: '~0,31–0,37 л/год', watts: 31, current: '2,3–2,8 А (28–34 Вт)', usage: 'Основний робочий режим у мороз.' },
+      { code: 'P-05', boiler: '195–218 °C', nozzle: '95–110 °C', normRate: 0.42, normText: '~0,39–0,45 л/год', watts: 39, current: '2,9–3,5 А (35–42 Вт)', usage: 'Швидке прогрівання холодного приміщення.' },
+      { code: 'P-06', boiler: '210–235 °C', nozzle: '105–120 °C', normRate: 0.515, normText: '~0,48–0,55 л/год', watts: 46, current: '3,5–4,2 А (42–50 Вт)', usage: 'Макс. прогрів та пропалювання сажі.' }
+    ];
+
+    const FULL_MEMO_TEXT = `ПАМ'ЯТКА ЕКСПЛУАТАЦІЇ ДИЗЕЛЬНОГО ОБІГРІВАЧА (5-КНОПКОВИЙ ПУЛЬТ З КЛЮЧЕМ)
+
+1. Температурні норми та критичні межі:
+• Температура котла (теплообмінник, вища цифра): норма 150–230 °C (300–450 °F), критичний поріг 240–270 °C (465–520 °F). При перевищенні — аварійне вимкнення насоса, помилка Е-02 / Е-08, продувка на макс. обертах.
+• Температура в пульті (повітря в корпусі, нижча цифра): норма 18–45 °C (65–113 °F), критичний поріг понад 50 °C (122 °F). Вбудований у корпус пульт гріється від кожуха (~35–45 °C при +20 °C у приміщенні).
+
+2. Клімат-контроль та функція Старт-Стоп:
+• Звичайний клімат-контроль (модуляція): коротко натисніть Ключ, щоб замість P-04 з'явилися °С. При досягненні заданої температури обігрівач переходить на мінімум (P-01).
+• Повне вимкнення (Старт-Стоп / A-on): на деяких прошивках активується в інженерному меню (пароль 1234 або 1688, пункт A-- змінити на A-on, або утриманням Ключ + ... до AUTO/OFF). Повторний розпал бере 8–10 А на ~2 хв — для EcoFlow вигідніше тримати ручний режим P-02/P-03.
+• Чому клімат-контроль у моноблоці може «брехати»: датчик повітря біля екрана гріється від корпусу до 35–42 °C. Ставте 30–35 °C або ручний режим P-02–P-04.
+
+3. Профілактика та обслуговування:
+• Щоденне пропалювання: після роботи на мінімумі (P-01/P-02) раз на добу вмикайте P-05 або P-06 на 15–20 хв для випалювання сажі (210+ °C).
+• Раз на 1–2 тижні: перевіряйте сітку забору повітря та прохідність вихлопної гофри.
+• Раз на місяць / 150–200 мотогодин: оглядайте паливний фільтр (вода/парафін), підтягуйте хомути та клеми живлення.
+• Перед тривалим зберіганням: 15 хв на P-06 на чистому зимовому дизелі та штатне охолодження.`;
+
+    function defaultState() {
+      return {
+        genRunning: false,
+        genStartTs: null,
+        genFuelLiters: null,
+        lastEfChargeMs: null,
+        lastEfStartPercent: null,
+        lastEfEndPercent: null,
+        lastEfChargeStartPercent: null,
+        lastEfFuelOutSoc: null,
+        efChargeAnchor: null,
+        efTimerRunning: false,
+        efStartTs: null,
+        efLastGenStopTs: null,
+        efReferenceSoc: null,
+        efReferenceTs: null,
+
+        webastoRunning: false,
+        webastoStartTs: null,
+        webastoIdleRunning: false,
+        webastoIdleStartTs: null,
+        webastoMode: 'P-02',
+        webastoModeStartTs: null,
+        webastoModeSegments: [],
+        webastoFuelLiters: null,
+        webastoSurgeWhPending: 0,
+        lastBurnOffTs: null,
+
+        genMotoHoursOffset: 0,
+        genLastOilChangeMotoHours: 0,
+        webastoMotoHoursOffset: 0,
+        webastoLastServiceMotoHours: 0,
+        genLearnedRate: null,
+        // Накопичені лічильники роботи (не залежать від журналу). null = ще не мігровано зі старих записів.
+        genTotalMs: null,
+        webTotalMs: null,
+
+        collapsedCards: {},
+        dismissedAlertKeys: {},
+        snoozeUntilTs: 0,
+
+        settings: {
+          minRepeats: 3,
+          lowFuelHours: 2.0,
+          defaultGenRate: 0.8,
+          genTankLiters: 15,
+          webastoTankLiters: 10,
+          efChargePowerW: 600,
+          efRemindHours: 4.0,
+          efCapacityWh: 1024,
+          efBaseLoadW: 45,
+          efLowSocAlert: 20,
+          burnOffRemindEnabled: true,
+          burnOffTargetMinutes: 15,
+          burnOffIntervalHours: 24,
+          quietModeEnabled: false,
+          quietStartTime: '23:00',
+          quietEndTime: '06:30',
+          quietAllowCritical: true,
+          genOilIntervalHours: 35,
+          webastoServiceIntervalHours: 150,
+          soundEnabled: true,
+          vibrationEnabled: true,
+          browserNotifEnabled: true,
+          alertRepeatMin: 15,
+          pushEnabled: false,
+          pushWorkerUrl: '',
+          pushToken: '',
+          pushClientId: ''
+        },
+
+        logs: []
+      };
+    }
+
+    function mergeState(parsed) {
+      const base = defaultState();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
+      const s = {
+        ...base,
+        ...parsed,
+        collapsedCards: { ...base.collapsedCards, ...(parsed.collapsedCards || {}) },
+        dismissedAlertKeys: { ...(parsed.dismissedAlertKeys || {}) },
+        settings: { ...base.settings, ...(parsed.settings || {}) }
+      };
+      if (!Array.isArray(s.logs)) s.logs = [];
+      s.logs = s.logs.filter(l => l && typeof l === 'object');
+      if (!Array.isArray(s.webastoModeSegments)) s.webastoModeSegments = [];
+      // Міграція мотогодин зі старого журналу (один раз)
+      if (typeof s.genTotalMs !== 'number') {
+        s.genTotalMs = s.logs
+          .filter(l => l.type === 'gen_stop' && typeof l.durationMs === 'number')
+          .reduce((a, l) => a + Math.max(0, l.durationMs), 0);
+      }
+      if (typeof s.webTotalMs !== 'number') {
+        s.webTotalMs = s.logs
+          .filter(l => l.type === 'webasto_stop' && typeof l.durationMs === 'number')
+          .reduce((a, l) => a + Math.max(0, l.durationMs), 0);
+      }
+      return s;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return mergeState(null);
+        return mergeState(JSON.parse(raw));
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let audioCtx = null;
+    let lastNotifiedSignature = '';
+    let storageWarned = false;
+
+    function saveState() {
+      if (typeof pushSyncSoon === 'function') pushSyncSoon();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        if (!storageWarned) {
+          storageWarned = true;
+          showToast('⚠️ Не вдалося зберегти дані (сховище переповнене або заборонене). Зробіть JSON-бекап!');
+        }
+      }
+    }
+
+    function esc(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function ensureAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTonePattern(kind = 'ef') {
+      if (!state.settings.soundEnabled) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const patterns = {
+        ef: [
+          { f: 784, d: 0.14, gap: 0.06, type: 'sine' },
+          { f: 988, d: 0.14, gap: 0.06, type: 'sine' },
+          { f: 1175, d: 0.22, gap: 0.08, type: 'triangle' }
+        ],
+        gen: [
+          { f: 659, d: 0.16, gap: 0.07, type: 'triangle' },
+          { f: 880, d: 0.24, gap: 0.08, type: 'triangle' }
+        ],
+        fuel: [
+          { f: 980, d: 0.13, gap: 0.05, type: 'square' },
+          { f: 740, d: 0.13, gap: 0.05, type: 'square' },
+          { f: 980, d: 0.18, gap: 0.05, type: 'square' }
+        ]
+      };
+
+      const seq = patterns[kind] || patterns.ef;
+      let t = ctx.currentTime + 0.02;
+
+      seq.forEach(step => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = step.type;
+        osc.frequency.setValueAtTime(step.f, t);
+
+        const maxGain = step.type === 'square' ? 0.08 : 0.18;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(maxGain, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + step.d);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + step.d + 0.02);
+
+        t += step.d + step.gap;
+      });
+
+      if (state.settings.vibrationEnabled && navigator.vibrate) {
+        try {
+          navigator.vibrate([180, 90, 180]);
+        } catch (e) {}
+      }
+    }
+
+    function testSingleTone(kind) {
+      ensureAudioContext();
+      const prevSound = state.settings.soundEnabled;
+      state.settings.soundEnabled = true;
+      playTonePattern(kind);
+      state.settings.soundEnabled = prevSound;
+      const labels = {
+        ef: 'Тест сигналу EcoFlow',
+        gen: 'Тест сигналу Генератора',
+        fuel: 'Тест сигналу малого пального'
+      };
+      showToast(labels[kind] || 'Тест звуку');
+    }
+
+    function requestAndTestAlerts() {
+      ensureAudioContext();
+      if ('Notification' in window) {
+        if (Notification.permission === 'default') {
+          Notification.requestPermission().then(perm => {
+            updateBrowserNotifBadge();
+            showToast(perm === 'granted' ? 'Сповіщення дозволено · Тест звуку' : 'Сповіщення відхилено · Тест звуку');
+          });
+        } else {
+          updateBrowserNotifBadge();
+        }
+      }
+      testSingleTone('ef');
+    }
+
+    function updateBrowserNotifBadge() {
+      const badge = document.getElementById('browserNotifStatus');
+      if (!badge) return;
+      if (!('Notification' in window)) {
+        badge.textContent = 'Сповіщення: не підтримується';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        badge.textContent = 'Сповіщення браузера: ДОЗВОЛЕНО';
+        badge.className = 'badge badge-on';
+      } else if (Notification.permission === 'denied') {
+        badge.textContent = 'Сповіщення браузера: ЗАБОРОНЕНО';
+        badge.className = 'badge badge-off';
+      } else {
+        badge.textContent = 'Сповіщення браузера: НЕ ЗАПИТАНО';
+        badge.className = 'badge badge-wait';
+      }
+    }
+
+    function triggerBrowserNotification(title, body, tag) {
+      if (!state.settings.browserNotifEnabled) return;
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'granted') return;
+      const opts = {
+        body,
+        tag: tag || 'bars-energy-heat-alert',
+        renotify: true,
+        icon: 'icon-192.png',
+        badge: 'icon-192.png',
+        vibrate: [200, 100, 200],
+        requireInteraction: true
+      };
+      try {
+        // На Android сповіщення працюють лише через Service Worker
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.ready
+            .then(reg => reg.showNotification(title, opts))
+            .catch(() => { try { new Notification(title, opts); } catch (e) {} });
+          return;
+        }
+        new Notification(title, opts);
+      } catch (e) {}
+    }
+
+    function toggleCard(cardId) {
+      state.collapsedCards[cardId] = !state.collapsedCards[cardId];
+      saveState();
+      applyCollapsedCards();
+    }
+
+    function applyCollapsedCards() {
+      document.querySelectorAll('[data-card-id]').forEach(card => {
+        const id = card.getAttribute('data-card-id');
+        const isCollapsed = !!state.collapsedCards[id];
+        card.classList.toggle('collapsed', isCollapsed);
+        const btn = card.querySelector(`[data-collapse-btn="${id}"]`);
+        if (btn) {
+          btn.textContent = isCollapsed ? '▸' : '▾';
+          btn.title = isCollapsed ? 'Розгорнути' : 'Згорнути';
+        }
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function formatDuration(ms) {
+      if (!ms || ms < 0) ms = 0;
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function formatHoursShort(hours) {
+      if (hours == null || !isFinite(hours)) return '—';
+      const totalMin = Math.round(hours * 60);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return h > 0 ? `${h} год ${m} хв` : `${m} хв`;
+    }
+
+    function formatTs(ts) {
+      if (!ts) return '—';
+      const d = new Date(ts);
+      return d.toLocaleString('uk-UA', {
+        day: '2-digit', month: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    function addLog(entry) {
+      state.logs.unshift({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        ts: Date.now(),
+        ...entry
+      });
+      if (state.logs.length > MAX_LOGS) state.logs.length = MAX_LOGS;
+    }
+
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderAll();
+    }
+
+    function renderModeButtons() {
+      const wrap = document.getElementById('pModeButtons');
+      wrap.innerHTML = '';
+      WEBASTO_MODES.forEach(m => {
+        const btn = document.createElement('button');
+        btn.className = 'p-btn' + (state.webastoMode === m.code ? ' active' : '');
+        btn.textContent = m.code;
+        btn.onclick = () => selectWebastoMode(m.code);
+        wrap.appendChild(btn);
+      });
+    }
+
+    function selectWebastoMode(code) {
+      ensureAudioContext();
+      const now = Date.now();
+      const prevMode = state.webastoMode;
+      if (state.webastoRunning && state.webastoModeStartTs) {
+        const burnBefore = getBurnOffProgress(now);
+        if (burnBefore.activeHighMs >= burnBefore.targetMs) {
+          state.lastBurnOffTs = now;
+          delete state.dismissedAlertKeys['webasto_burn_off'];
+        }
+        state.webastoModeSegments.push({
+          mode: state.webastoMode,
+          startTs: state.webastoModeStartTs,
+          endTs: now
+        });
+        state.webastoModeStartTs = now;
+      }
+      state.webastoMode = code;
+      delete state.dismissedAlertKeys['webasto_low_fuel'];
+      if (state.webastoRunning || prevMode !== code) {
+        addLog({
+          type: 'webasto_mode',
+          title: `Режим Вебасти → ${code}`,
+          detail: state.webastoRunning ? `Переключено з ${prevMode} на ${code} під час роботи` : `Обрано режим ${code}`,
+          mode: code
+        });
+      }
+      saveState();
+      renderAll();
+      showToast(`Режим Вебасти: ${code}`);
+    }
+
+    function readEfPercentInput() {
+      const input = document.getElementById('efStartPercentInput');
+      if (!input || input.value === '') return null;
+      const val = parseFloat(input.value);
+      if (isNaN(val) || val < 0 || val > 100) return null;
+      return Math.round(val);
+    }
+
+    function setEfPercentPreset(val) {
+      ensureAudioContext();
+      const input = document.getElementById('efStartPercentInput');
+      input.value = val;
+      saveEfPercentManual();
+    }
+
+    function saveEfPercentManual() {
+      ensureAudioContext();
+      const pct = readEfPercentInput();
+      if (pct === null) {
+        showToast('Введіть коректний % заряду EcoFlow (від 0 до 100)');
+        return;
+      }
+      const now = Date.now();
+
+      if (!state.genRunning) {
+        // Генератор вимкнено: це новий опорний % для відліку розряду
+        state.efReferenceSoc = pct;
+        state.efReferenceTs = now;
+        state.lastEfEndPercent = pct;
+        state.webastoSurgeWhPending = 0;
+        delete state.dismissedAlertKeys['ef_low_soc'];
+        if (pct <= 65) {
+          state.lastEfStartPercent = pct;
+        }
+        addLog({
+          type: 'ef_soc',
+          title: `Заряд EcoFlow: ${pct}%`,
+          detail: `Опорний заряд EcoFlow оновлено до ${pct}% (відлік розряду з урахуванням Вебасти)`,
+          efPercentBeforeStart: pct <= 65 ? pct : null,
+          recordedSoc: pct
+        });
+      } else {
+        const sinceStartMs = state.genStartTs ? now - state.genStartTs : Infinity;
+        const lastLog = state.logs[0];
+        if (sinceStartMs < 120000 && lastLog && lastLog.type === 'gen_start') {
+          // Одразу після запуску: це уточнення стартового %
+          state.lastEfChargeStartPercent = pct;
+          state.efChargeAnchor = null;
+          if (pct <= 65) {
+            state.lastEfStartPercent = pct;
+          }
+          lastLog.efPercentBeforeStart = pct;
+          lastLog.title = `Увімкнено генератор (EcoFlow: ${pct}%)`;
+          lastLog.detail = `Залишок EcoFlow на старті/оновленні: ${pct}%`;
+        } else {
+          // Під час зарядки: це поточне показання станції. Таймер генератора НЕ скидаємо.
+          state.efChargeAnchor = { pct, ts: now };
+          addLog({
+            type: 'ef_soc',
+            title: `Заряд EcoFlow: ${pct}% (під час зарядки)`,
+            detail: `Поточний % уточнено під час роботи генератора; подальший розрахунок зарядки йде від цього значення.`,
+            efPercentBeforeStart: null,
+            recordedSoc: pct
+          });
+        }
+      }
+      saveState();
+      renderAll();
+      showToast(`Записано заряд EcoFlow: ${pct}%`);
+    }
+
+    function startGenerator() {
+      ensureAudioContext();
+      const now = Date.now();
+      if (state.genRunning) {
+        showToast('Генератор уже працює');
+        return;
+      }
+      const typedPct = readEfPercentInput();
+      const statsNow = computeLearnedStats();
+      const liveEf = computeEcoFlowLoadAndSoc(statsNow, now);
+      const efPct = typedPct !== null
+        ? typedPct
+        : (typeof liveEf.estSoc === 'number' ? Math.round(liveEf.estSoc) : state.lastEfStartPercent);
+      if (efPct !== null && efPct !== undefined) {
+        state.lastEfChargeStartPercent = efPct;
+        if (efPct <= 65) {
+          state.lastEfStartPercent = efPct;
+        }
+      } else {
+        state.lastEfChargeStartPercent = null;
+      }
+      state.efChargeAnchor = null;
+      state.efReferenceSoc = null;
+      state.efReferenceTs = null;
+      state.webastoSurgeWhPending = 0;
+
+      let efDurationMs = 0;
+      if (state.efTimerRunning && state.efStartTs) {
+        efDurationMs = now - state.efStartTs;
+      }
+      state.efTimerRunning = false;
+      state.efStartTs = null;
+
+      state.genRunning = true;
+      state.genStartTs = now;
+      delete state.dismissedAlertKeys['ef_charge_ready'];
+      delete state.dismissedAlertKeys['ef_discharge_remind'];
+
+      const parts = [];
+      if (efPct !== null && efPct !== undefined) {
+        parts.push(`Залишок EcoFlow перед стартом: ${efPct}%`);
+      }
+      if (efDurationMs > 0) {
+        parts.push(`EcoFlow тримав до підзаряду: ${formatDuration(efDurationMs)}`);
+      }
+      if (!parts.length) {
+        parts.push('Старт циклу генератора та зарядки EcoFlow');
+      }
+
+      addLog({
+        type: 'gen_start',
+        title: `Увімкнено генератор${efPct !== null && efPct !== undefined ? ` (EcoFlow: ${efPct}%)` : ''}`,
+        detail: parts.join(' · '),
+        efCycleMs: efDurationMs,
+        efPercentBeforeStart: efPct !== null && efPct !== undefined ? efPct : null,
+        startHour: new Date(now).getHours(),
+        startMinuteOfDay: new Date(now).getHours() * 60 + new Date(now).getMinutes()
+      });
+      saveState();
+      renderAll();
+      showToast(`Генератор запущено${efPct !== null && efPct !== undefined ? ` (EcoFlow було ${efPct}%)` : ''}`);
+    }
+
+    function stopGenerator() {
+      ensureAudioContext();
+      const now = Date.now();
+      if (!state.genRunning || !state.genStartTs) {
+        showToast('Генератор уже вимкнено');
+        return;
+      }
+      const runMs = now - state.genStartTs;
+      const runHours = runMs / 3600000;
+      state.genTotalMs = (Number(state.genTotalMs) || 0) + runMs;
+      const stats = computeLearnedStats();
+      const rate = stats.genFuelRate || state.settings.defaultGenRate;
+
+      if (typeof state.genFuelLiters === 'number') {
+        state.genFuelLiters = Math.max(0, +(state.genFuelLiters - runHours * rate).toFixed(2));
+      }
+
+      const lastStartLog = state.logs.find(l => l.type === 'gen_start');
+      const startPct = typeof state.lastEfChargeStartPercent === 'number'
+        ? state.lastEfChargeStartPercent
+        : (lastStartLog && typeof lastStartLog.efPercentBeforeStart === 'number'
+            ? lastStartLog.efPercentBeforeStart
+            : state.lastEfStartPercent);
+
+      const capWh = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
+      const chargeW = Math.max(100, Number(state.settings.efChargePowerW) || 600);
+      const webastoDrawW = state.webastoRunning ? getCurrentWebastoWatts(now) : 0;
+      const netChargeW = Math.max(80, chargeW - webastoDrawW);
+
+      let endSocExact = null;
+      let endSocRound = null;
+      const anchorStop = getChargeAnchor()
+        || (typeof startPct === 'number' ? { pct: startPct, ts: state.genStartTs } : null);
+      if (anchorStop) {
+        const addedPct = ((((now - anchorStop.ts) / 3600000) * netChargeW) / capWh) * 100;
+        endSocExact = Math.max(0, Math.min(100, +(anchorStop.pct + addedPct).toFixed(1)));
+        endSocRound = Math.round(endSocExact);
+      } else {
+        // Якщо стартовий % не був вказаний, не ставимо фіктивні 100%, а лишаємо невизначеним, поки користувач не вкаже %
+        endSocExact = null;
+        endSocRound = null;
+      }
+
+      state.genRunning = false;
+      state.genStartTs = null;
+      state.lastEfChargeMs = runMs;
+      state.lastEfChargeStartPercent = null;
+      state.efChargeAnchor = null;
+      state.lastEfEndPercent = endSocRound;
+
+      const pctInput = document.getElementById('efStartPercentInput');
+      if (pctInput) pctInput.value = '';
+
+      state.efTimerRunning = true;
+      state.efStartTs = now;
+      state.efLastGenStopTs = now;
+      state.efReferenceSoc = endSocExact;
+      state.efReferenceTs = endSocExact !== null ? now : null;
+      state.webastoSurgeWhPending = 0;
+      delete state.dismissedAlertKeys['ef_charge_ready'];
+      delete state.dismissedAlertKeys['ef_discharge_remind'];
+      delete state.dismissedAlertKeys['ef_low_soc'];
+
+      const chargeRangeNote = (typeof startPct === 'number' && typeof endSocRound === 'number')
+        ? ` (зарядився з ${startPct}% до ~${endSocRound}%)`
+        : (typeof startPct === 'number' ? ` (стартували з ${startPct}%)` : '');
+      addLog({
+        type: 'gen_stop',
+        title: `Вимкнено генератор${typeof endSocRound === 'number' ? ` (EcoFlow ~${endSocRound}%)` : ''} → старт таймера EcoFlow`,
+        detail: `Заряджало EcoFlow: ${formatDuration(runMs)} (${formatHoursShort(runHours)})${chargeRangeNote}. Автоматично запущено таймер EcoFlow.`,
+        durationMs: runMs,
+        chargeDurationMs: runMs,
+        efPercentBeforeStart: typeof startPct === 'number' ? startPct : null,
+        efPercentAtStop: typeof endSocRound === 'number' ? endSocRound : null,
+        startHour: new Date(now - runMs).getHours()
+      });
+      saveState();
+      renderAll();
+      showToast(`Заряджало EcoFlow: ${formatDuration(runMs)} · Таймер EcoFlow запущено`);
+    }
+
+    function refuelGenerator() {
+      ensureAudioContext();
+      const input = document.getElementById('genFuelLiters');
+      const liters = parseFloat(input.value);
+      if (!liters || liters <= 0) {
+        showToast('Вкажіть кількість літрів для генератора');
+        return;
+      }
+      state.genFuelLiters = +((state.genFuelLiters || 0) + liters).toFixed(2);
+      delete state.dismissedAlertKeys['gen_low_fuel'];
+      addLog({
+        type: 'gen_fuel',
+        title: `Заправка генератора (+${liters} л)`,
+        detail: `Оцінка в баку: ${state.genFuelLiters} л`,
+        liters
+      });
+      input.value = '';
+      saveState();
+      renderAll();
+      showToast(`Додано ${liters} л до генератора`);
+    }
+
+    function startWebasto() {
+      ensureAudioContext();
+      const now = Date.now();
+      if (state.webastoRunning) {
+        showToast('Вебаста вже працює');
+        return;
+      }
+      let idleDurationMs = 0;
+      if (state.webastoIdleRunning && state.webastoIdleStartTs) {
+        idleDurationMs = Math.max(0, now - state.webastoIdleStartTs);
+      }
+      state.webastoIdleRunning = false;
+      state.webastoIdleStartTs = null;
+
+      state.webastoRunning = true;
+      state.webastoStartTs = now;
+      state.webastoModeStartTs = now;
+      state.webastoModeSegments = [];
+      // Пуск свічки розжарювання (~105 Вт * 2 хв ≈ 3.5 Вт·год)
+      state.webastoSurgeWhPending = (state.webastoSurgeWhPending || 0) + 3.5;
+      const mStartInfo = getWebastoModeInfo(state.webastoMode);
+      const idlePart = idleDurationMs > 0 ? ` · Простій перед запуском: ${formatDuration(idleDurationMs)}` : '';
+      addLog({
+        type: 'webasto_start',
+        title: `Запуск Вебасти (${state.webastoMode})`,
+        detail: `Режим ${state.webastoMode} (+${mStartInfo.watts} Вт на EcoFlow після розпалу; старт свічки ~105 Вт перші 2 хв)${idlePart}.`,
+        mode: state.webastoMode,
+        idleDurationMs,
+        startHour: new Date(now).getHours(),
+        startMinuteOfDay: new Date(now).getHours() * 60 + new Date(now).getMinutes()
+      });
+      saveState();
+      renderAll();
+      showToast(`Вебасту запущено в режимі ${state.webastoMode}`);
+    }
+
+    function stopWebasto() {
+      ensureAudioContext();
+      const now = Date.now();
+      if (!state.webastoRunning || !state.webastoStartTs) {
+        showToast('Вебаста вже вимкнена');
+        return;
+      }
+      if (state.webastoModeStartTs) {
+        state.webastoModeSegments.push({
+          mode: state.webastoMode,
+          startTs: state.webastoModeStartTs,
+          endTs: now
+        });
+      }
+
+      const modeTotalsMs = {};
+      let totalFuelUsed = 0;
+      let totalWebastoWh = 7.0; // старт + продувка свічкою
+      const closedSegments = state.webastoModeSegments.map(s => ({ ...s }));
+      closedSegments.forEach(seg => {
+        const dur = Math.max(0, seg.endTs - seg.startTs);
+        modeTotalsMs[seg.mode] = (modeTotalsMs[seg.mode] || 0) + dur;
+        const mInfo = getWebastoModeInfo(seg.mode);
+        const rate = mInfo ? mInfo.normRate : 0.25;
+        const watts = mInfo ? mInfo.watts : 18;
+        totalFuelUsed += (dur / 3600000) * rate;
+        totalWebastoWh += (dur / 3600000) * watts;
+      });
+
+      const highModeMs = (modeTotalsMs['P-05'] || 0) + (modeTotalsMs['P-06'] || 0);
+      const targetBurnMs = (Math.max(10, Number(state.settings.burnOffTargetMinutes) || 15)) * 60000;
+      if (highModeMs >= targetBurnMs) {
+        state.lastBurnOffTs = now;
+        delete state.dismissedAlertKeys['webasto_burn_off'];
+      }
+
+      const totalMs = now - state.webastoStartTs;
+      state.webTotalMs = (Number(state.webTotalMs) || 0) + totalMs;
+      if (typeof state.webastoFuelLiters === 'number') {
+        state.webastoFuelLiters = Math.max(0, +(state.webastoFuelLiters - totalFuelUsed).toFixed(2));
+      }
+
+      // Продувка при вимкненні (~105 Вт * 2 хв ≈ 3.5 Вт·год)
+      state.webastoSurgeWhPending = (state.webastoSurgeWhPending || 0) + 3.5;
+
+      const breakdown = Object.entries(modeTotalsMs)
+        .map(([k, v]) => `${k}: ${formatDuration(v)}`)
+        .join(', ');
+
+      state.webastoRunning = false;
+      state.webastoStartTs = null;
+      state.webastoModeStartTs = null;
+      state.webastoModeSegments = [];
+      state.webastoIdleRunning = true;
+      state.webastoIdleStartTs = now;
+
+      addLog({
+        type: 'webasto_stop',
+        title: 'Вимкнення Вебасти (продувка 2–3 хв)',
+        detail: `Разом: ${formatDuration(totalMs)}${breakdown ? ' · ' + breakdown : ''} · ~${totalFuelUsed.toFixed(2)} л дизелю · ~${Math.round(totalWebastoWh)} Вт·год з EcoFlow`,
+        durationMs: totalMs,
+        modeTotalsMs,
+        segments: closedSegments,
+        webastoWh: +totalWebastoWh.toFixed(1),
+        fuelUsed: +totalFuelUsed.toFixed(3),
+        endHour: new Date(now).getHours()
+      });
+      saveState();
+      renderAll();
+      showToast('Вебаста вимкнена · Не знімайте живлення до зупинки вентилятора');
+    }
+
+    function refuelWebasto() {
+      ensureAudioContext();
+      const input = document.getElementById('webastoFuelLiters');
+      const liters = parseFloat(input.value);
+      if (!liters || liters <= 0) {
+        showToast('Вкажіть кількість літрів дизелю');
+        return;
+      }
+      state.webastoFuelLiters = +((state.webastoFuelLiters || 0) + liters).toFixed(2);
+      delete state.dismissedAlertKeys['webasto_low_fuel'];
+      addLog({
+        type: 'webasto_fuel',
+        title: `Заправка Вебасти (+${liters} л)`,
+        detail: `Дизелю в баку: ${state.webastoFuelLiters} л`,
+        liters
+      });
+      input.value = '';
+      saveState();
+      renderAll();
+      showToast(`Додано ${liters} л дизелю`);
+    }
+
+    function computeLearnedStats() {
+      // Цикли, обірвані закінченням пального (fuelOut), не враховуємо в середніх значеннях зарядки
+      const genRuns = state.logs.filter(l => l.type === 'gen_stop' && typeof l.durationMs === 'number' && !l.fuelOut);
+      const efCycles = state.logs.filter(l => l.type === 'gen_start' && typeof l.efCycleMs === 'number' && l.efCycleMs > 0);
+      const webStops = state.logs.filter(l => l.type === 'webasto_stop');
+
+      const socEntries = state.logs
+        .filter(l => (l.type === 'gen_start' || l.type === 'ef_soc') && typeof l.efPercentBeforeStart === 'number')
+        .map(l => l.efPercentBeforeStart);
+
+      const avgStartPct = socEntries.length
+        ? Math.round(socEntries.reduce((a, b) => a + b, 0) / socEntries.length)
+        : null;
+
+      const lastStartPct = socEntries.length ? socEntries[0] : state.lastEfStartPercent;
+
+      const avgGenRunMs = genRuns.length
+        ? genRuns.reduce((a, b) => a + b.durationMs, 0) / genRuns.length
+        : null;
+
+      const lastChargeMs = typeof state.lastEfChargeMs === 'number'
+        ? state.lastEfChargeMs
+        : (genRuns.length ? genRuns[0].durationMs : null);
+
+      const avgEfCycleMs = efCycles.length
+        ? efCycles.reduce((a, b) => a + b.efCycleMs, 0) / efCycles.length
+        : null;
+
+      const toMinutesOfDay = (log) => {
+        if (typeof log.startMinuteOfDay === 'number') return log.startMinuteOfDay;
+        if (typeof log.ts === 'number') {
+          const d = new Date(log.ts);
+          return d.getHours() * 60 + d.getMinutes();
+        }
+        if (typeof log.startHour === 'number') return log.startHour * 60;
+        return null;
+      };
+      const genStartMins = state.logs
+        .filter(l => l.type === 'gen_start')
+        .map(toMinutesOfDay)
+        .filter(v => typeof v === 'number');
+      const webStartMins = state.logs
+        .filter(l => l.type === 'webasto_start')
+        .map(toMinutesOfDay)
+        .filter(v => typeof v === 'number');
+
+      const commonSlot = (arr) => {
+        if (!arr.length) return null;
+        const slots = arr.map(mins => {
+          const totalMins = ((Number(mins) % 1440) + 1440) % 1440;
+          const rounded = Math.round(totalMins / 30) * 30;
+          const norm = ((rounded % 1440) + 1440) % 1440;
+          return {
+            norm,
+            h: Math.floor(norm / 60),
+            m: norm % 60
+          };
+        });
+        const freq = {};
+        slots.forEach(s => {
+          freq[s.norm] = (freq[s.norm] || 0) + 1;
+        });
+        let bestNorm = null, bestC = 0;
+        for (const [k, c] of Object.entries(freq)) {
+          if (c > bestC) { bestC = c; bestNorm = Number(k); }
+        }
+        const h = Math.floor(bestNorm / 60);
+        const m = bestNorm % 60;
+        const label = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        const minRepeatsNeeded = state.settings.minRepeats || 3;
+        return {
+          norm: bestNorm,
+          hour: h,
+          minute: m,
+          label,
+          count: bestC,
+          total: arr.length,
+          confirmed: bestC >= minRepeatsNeeded
+        };
+      };
+
+      const modeStats = {};
+      WEBASTO_MODES.forEach(m => {
+        modeStats[m.code] = { totalMs: 0, count: 0 };
+      });
+      webStops.forEach(s => {
+        if (!s.modeTotalsMs) return;
+        for (const [code, ms] of Object.entries(s.modeTotalsMs)) {
+          if (!modeStats[code]) modeStats[code] = { totalMs: 0, count: 0 };
+          modeStats[code].totalMs += ms;
+          modeStats[code].count += 1;
+        }
+      });
+
+      const endEntries = genRuns
+        .filter(l => typeof l.efPercentAtStop === 'number')
+        .map(l => l.efPercentAtStop);
+      const lastEndPct = endEntries.length ? endEntries[0] : state.lastEfEndPercent;
+
+      return {
+        genRunsCount: genRuns.length,
+        efCyclesCount: efCycles.length,
+        webStopsCount: webStops.length,
+        avgGenRunMs,
+        lastChargeMs,
+        avgEfCycleMs,
+        avgStartPct,
+        lastStartPct,
+        lastEndPct,
+        socCount: socEntries.length,
+        genFuelRate: state.settings.defaultGenRate,
+        genHabit: commonSlot(genStartMins),
+        webHabit: commonSlot(webStartMins),
+        modeStats
+      };
+    }
+
+    function getWebastoModeInfo(code) {
+      return WEBASTO_MODES.find(m => m.code === (code || state.webastoMode)) || WEBASTO_MODES[1];
+    }
+
+    function fillTankFull(target) {
+      ensureAudioContext();
+      if (target === 'gen') {
+        const cap = Math.max(1, Number(state.settings.genTankLiters) || 15);
+        const prev = typeof state.genFuelLiters === 'number' ? state.genFuelLiters : 0;
+        const added = Math.max(0, +(cap - prev).toFixed(2));
+        state.genFuelLiters = cap;
+        delete state.dismissedAlertKeys['gen_low_fuel'];
+        addLog({
+          type: 'gen_fuel',
+          title: `🛢 Генератор: повний бак (${cap} л)`,
+          detail: added > 0 ? `Долито ~${added} л до повного бака (${cap} л).` : `Зафіксовано повний бак (${cap} л).`,
+          liters: added
+        });
+        saveState();
+        renderAll();
+        showToast(`Генератор: повний бак (${cap} л)`);
+      } else {
+        const cap = Math.max(1, Number(state.settings.webastoTankLiters) || 10);
+        const prev = typeof state.webastoFuelLiters === 'number' ? state.webastoFuelLiters : 0;
+        const added = Math.max(0, +(cap - prev).toFixed(2));
+        state.webastoFuelLiters = cap;
+        delete state.dismissedAlertKeys['webasto_low_fuel'];
+        addLog({
+          type: 'webasto_fuel',
+          title: `🛢 Вебаста: повний бак дизелю (${cap} л)`,
+          detail: added > 0 ? `Долито ~${added} л до повного бака (${cap} л).` : `Зафіксовано повний бак (${cap} л).`,
+          liters: added
+        });
+        saveState();
+        renderAll();
+        showToast(`Вебаста: повний бак (${cap} л)`);
+      }
+    }
+
+    function markFuelEmpty(target) {
+      ensureAudioContext();
+      const now = Date.now();
+      if (target === 'gen') {
+        const prevFuel = typeof state.genFuelLiters === 'number' ? state.genFuelLiters : null;
+        const wasRunning = !!(state.genRunning && state.genStartTs);
+        const runMs = wasRunning ? Math.max(0, now - state.genStartTs) : 0;
+        const runHours = runMs / 3600000;
+        let calcNote = '';
+        if (wasRunning && runHours >= 0.05 && prevFuel && prevFuel > 0) {
+          const actualRate = +(prevFuel / runHours).toFixed(2);
+          if (actualRate >= 0.15 && actualRate <= 6) {
+            state.genLearnedRate = actualRate;
+            state.settings.defaultGenRate = actualRate;
+            calcNote = ` · Фактична витрата склала ~${actualRate} л/год (оновлено норму)`;
+          }
+        }
+        state.genFuelLiters = 0;
+
+        let stoppedChargeNote = '';
+        if (wasRunning) {
+          const lastStartLog = state.logs.find(l => l.type === 'gen_start');
+          const startPct = typeof state.lastEfChargeStartPercent === 'number'
+            ? state.lastEfChargeStartPercent
+            : (lastStartLog && typeof lastStartLog.efPercentBeforeStart === 'number'
+                ? lastStartLog.efPercentBeforeStart
+                : state.lastEfStartPercent);
+
+          // Оцінюємо заряд EcoFlow на момент зупинки генератора через закінчення пального
+          const capWh = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
+          const chargeW = Math.max(100, Number(state.settings.efChargePowerW) || 600);
+          const webastoDrawW = state.webastoRunning ? getCurrentWebastoWatts(now) : 0;
+          const netChargeW = Math.max(80, chargeW - webastoDrawW);
+
+          // Пріоритет: поточний ручний ввід % (це вже показання, час не додаємо) -> якір зарядки -> старт % + час
+          const typedNowPct = readEfPercentInput();
+          const anchorFuel = getChargeAnchor()
+            || (typeof startPct === 'number' ? { pct: startPct, ts: state.genStartTs } : null);
+          let stoppedSocExact = null;
+          if (typedNowPct !== null) {
+            stoppedSocExact = typedNowPct;
+          } else if (anchorFuel) {
+            const addedPct = ((((now - anchorFuel.ts) / 3600000) * netChargeW) / capWh) * 100;
+            stoppedSocExact = Math.max(0, Math.min(100, +(anchorFuel.pct + addedPct).toFixed(1)));
+          }
+          const stoppedSocRound = stoppedSocExact === null ? null : Math.round(stoppedSocExact);
+
+          state.genTotalMs = (Number(state.genTotalMs) || 0) + runMs;
+          state.genRunning = false;
+          state.genStartTs = null;
+          state.lastEfChargeMs = runMs;
+          state.lastEfFuelOutSoc = stoppedSocRound;
+          state.efChargeAnchor = null;
+
+          const pctInput = document.getElementById('efStartPercentInput');
+          if (pctInput) pctInput.value = '';
+
+          // Зарядка зупинилася -> переводимо EcoFlow у режим автономної роботи й запускаємо таймер EcoFlow
+          state.efTimerRunning = true;
+          state.efStartTs = now;
+          state.efLastGenStopTs = now;
+          state.efReferenceSoc = stoppedSocExact;
+          state.efReferenceTs = stoppedSocExact !== null ? now : null;
+          state.webastoSurgeWhPending = 0;
+          delete state.dismissedAlertKeys['ef_charge_ready'];
+          delete state.dismissedAlertKeys['ef_discharge_remind'];
+          delete state.dismissedAlertKeys['ef_low_soc'];
+
+          stoppedChargeNote = ` · Зарядку EcoFlow зупинено на ${formatDuration(runMs)}${stoppedSocRound !== null ? ` (залишок при закінченні пального: ~${stoppedSocRound}%)` : ''}, таймер EcoFlow запущено`;
+
+          addLog({
+            type: 'gen_stop',
+            title: `Генератор зупинився (закінчилось пальне)${stoppedSocRound !== null ? ` · EcoFlow ~${stoppedSocRound}%` : ''}`,
+            detail: `Працював ${formatDuration(runMs)} (${formatHoursShort(runHours)}). Цикл обірваний закінченням пального — у середні значення не входить.`,
+            durationMs: runMs,
+            fuelOut: true,
+            efPercentBeforeStart: typeof startPct === 'number' ? startPct : null,
+            efPercentAtStop: stoppedSocRound
+          });
+        }
+
+        addLog({
+          type: 'gen_fuel',
+          title: '⚠️ Генератор: пальне під нуль (0 л) — зарядку зупинено',
+          detail: `Бак спорожнів${prevFuel !== null ? ` (оцінка була ~${prevFuel} л)` : ''}${calcNote}${stoppedChargeNote}.`
+        });
+        saveState();
+        renderAll();
+        showToast(wasRunning
+          ? 'Пальне гени під нуль · Зарядку зупинено, таймер EcoFlow запущено'
+          : 'Зафіксовано: пальне генератора під нуль (0 л)');
+      } else {
+        const prevFuel = typeof state.webastoFuelLiters === 'number' ? state.webastoFuelLiters : null;
+        state.webastoFuelLiters = 0;
+        let stoppedWebNote = '';
+        if (state.webastoRunning && state.webastoStartTs) {
+          if (state.webastoModeStartTs) {
+            state.webastoModeSegments.push({
+              mode: state.webastoMode,
+              startTs: state.webastoModeStartTs,
+              endTs: now
+            });
+          }
+          const totalMs = Math.max(0, now - state.webastoStartTs);
+          state.webTotalMs = (Number(state.webTotalMs) || 0) + totalMs;
+          const modeTotalsMs = {};
+          const closedSegments = state.webastoModeSegments.map(s => ({ ...s }));
+          closedSegments.forEach(seg => {
+            const dur = Math.max(0, seg.endTs - seg.startTs);
+            modeTotalsMs[seg.mode] = (modeTotalsMs[seg.mode] || 0) + dur;
+          });
+          state.webastoRunning = false;
+          state.webastoStartTs = null;
+          state.webastoModeStartTs = null;
+          state.webastoModeSegments = [];
+          state.webastoIdleRunning = true;
+          state.webastoIdleStartTs = now;
+          stoppedWebNote = ` · Роботу та таймер Вебасти зупинено (${formatDuration(totalMs)}), запущено таймер простою`;
+          addLog({
+            type: 'webasto_stop',
+            title: 'Вимкнення Вебасти (закінчився дизель → продувка 2–3 хв)',
+            detail: `Дизель вичерпано після ${formatDuration(totalMs)}. Не знімайте живлення до повної зупинки вентилятора.`,
+            durationMs: totalMs,
+            modeTotalsMs,
+            segments: closedSegments
+          });
+        }
+        addLog({
+          type: 'webasto_fuel',
+          title: '⚠️ Вебаста: дизель під нуль (0 л)',
+          detail: `Дизель закінчився${prevFuel !== null ? ` (оцінка була ~${prevFuel} л)` : ''}${stoppedWebNote}.`
+        });
+        saveState();
+        renderAll();
+        showToast('Зафіксовано: дизель Вебасти під нуль (0 л)');
+      }
+    }
+
+    function setFuelExactManual(target) {
+      ensureAudioContext();
+      if (target === 'gen') {
+        const cur = typeof state.genFuelLiters === 'number' ? state.genFuelLiters : 0;
+        const valStr = prompt(`Вкажіть точний залишок пального в баку генератора (л), зараз ~${cur} л:`, String(cur));
+        if (valStr === null) return;
+        const val = parseFloat(valStr.replace(',', '.'));
+        if (isNaN(val) || val < 0) {
+          showToast('Некоректне значення літрів');
+          return;
+        }
+        state.genFuelLiters = +val.toFixed(2);
+        delete state.dismissedAlertKeys['gen_low_fuel'];
+        addLog({
+          type: 'gen_fuel',
+          title: `✎ Генератор: задано залишок ${state.genFuelLiters} л`,
+          detail: `Ручне уточнення рівня пального в баку: ${state.genFuelLiters} л.`
+        });
+        saveState();
+        renderAll();
+        showToast(`Залишок пального гени: ${state.genFuelLiters} л`);
+      } else {
+        const cur = typeof state.webastoFuelLiters === 'number' ? state.webastoFuelLiters : 0;
+        const valStr = prompt(`Вкажіть точний залишок дизелю в баку Вебасти (л), зараз ~${cur} л:`, String(cur));
+        if (valStr === null) return;
+        const val = parseFloat(valStr.replace(',', '.'));
+        if (isNaN(val) || val < 0) {
+          showToast('Некоректне значення літрів');
+          return;
+        }
+        state.webastoFuelLiters = +val.toFixed(2);
+        delete state.dismissedAlertKeys['webasto_low_fuel'];
+        addLog({
+          type: 'webasto_fuel',
+          title: `✎ Вебаста: задано залишок ${state.webastoFuelLiters} л`,
+          detail: `Ручне уточнення рівня дизелю: ${state.webastoFuelLiters} л.`
+        });
+        saveState();
+        renderAll();
+        showToast(`Залишок дизелю Вебасти: ${state.webastoFuelLiters} л`);
+      }
+    }
+
+    function editCurrentChargeStartPercent() {
+      ensureAudioContext();
+      if (!state.genRunning || !state.genStartTs) {
+        showToast('Генератор зараз вимкнено');
+        return;
+      }
+      const now = Date.now();
+      const statsNow = computeLearnedStats();
+      const curEta = computeEcoFlowChargeEta(statsNow, now);
+      const suggested = typeof state.lastEfChargeStartPercent === 'number'
+        ? state.lastEfChargeStartPercent
+        : (curEta ? curEta.startPct : 30);
+
+      const raw = prompt('Змінити стартовий % EcoFlow для ПОТОЧНОГО циклу зарядки (0–100):', String(suggested));
+      if (raw === null) return;
+      const val = parseFloat(raw.replace(',', '.'));
+      if (isNaN(val) || val < 0 || val > 100) {
+        showToast('Введіть коректне число від 0 до 100');
+        return;
+      }
+      const newStartPct = Math.round(val);
+      const prevStartPct = state.lastEfChargeStartPercent;
+
+      // Змінюємо лише поточний цикл зарядки (не чіпаємо state.genStartTs та історичні звички)
+      state.lastEfChargeStartPercent = newStartPct;
+      state.efChargeAnchor = null;
+
+      if (state.logs.length && state.logs[0].type === 'gen_start') {
+        state.logs[0].efPercentBeforeStart = newStartPct;
+        state.logs[0].title = `Увімкнено генератор (EcoFlow: ${newStartPct}%)`;
+        const existingParts = (state.logs[0].detail || '').split(' · ').filter(Boolean);
+        const filteredParts = existingParts.filter(p => !p.startsWith('Залишок EcoFlow перед стартом:') && !p.startsWith('Залишок EcoFlow на старті/оновленні:'));
+        filteredParts.unshift(`Залишок EcoFlow перед стартом: ${newStartPct}% (змінено для поточного циклу${typeof prevStartPct === 'number' ? ` з ${prevStartPct}%` : ''})`);
+        state.logs[0].detail = filteredParts.join(' · ');
+      }
+
+      saveState();
+      renderAll();
+      showToast(`Поточний цикл: старт з ${newStartPct}%`);
+    }
+
+    // Якір зарядки: останнє відоме значення % і момент, від якого рахуємо приріст
+    function getChargeAnchor() {
+      if (!state.genRunning || !state.genStartTs) return null;
+      const a = state.efChargeAnchor;
+      if (a && typeof a.pct === 'number' && typeof a.ts === 'number' && a.ts >= state.genStartTs) {
+        return a;
+      }
+      if (typeof state.lastEfChargeStartPercent === 'number') {
+        return { pct: state.lastEfChargeStartPercent, ts: state.genStartTs };
+      }
+      return null;
+    }
+
+    function computeEcoFlowChargeEta(stats, now = Date.now()) {
+      if (!state.genRunning || !state.genStartTs) return null;
+      const capWh = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
+      const chargeW = Math.max(100, Number(state.settings.efChargePowerW) || 600);
+      const webastoDrawW = state.webastoRunning ? getCurrentWebastoWatts(now) : 0;
+      const netChargeW = Math.max(80, chargeW - webastoDrawW);
+
+      const anchor = getChargeAnchor()
+        || (typeof stats.lastStartPct === 'number' ? { pct: stats.lastStartPct, ts: state.genStartTs } : null);
+      if (!anchor || anchor.pct >= 100) return null;
+      const startPct = typeof state.lastEfChargeStartPercent === 'number' ? state.lastEfChargeStartPercent : anchor.pct;
+
+      const elapsedHours = Math.max(0, (now - anchor.ts) / 3600000);
+      const addedPct = ((elapsedHours * netChargeW) / capWh) * 100;
+      const estCurPct = Math.min(100, +(anchor.pct + addedPct).toFixed(1));
+
+      const remainingWhTo100 = Math.max(0, ((100 - estCurPct) / 100) * capWh);
+      const etaTo100Hours = remainingWhTo100 / netChargeW;
+
+      const remainingWhTo80 = Math.max(0, ((80 - estCurPct) / 100) * capWh);
+      const etaTo80Hours = estCurPct < 80 ? (remainingWhTo80 / netChargeW) : 0;
+
+      return {
+        startPct,
+        estCurPct,
+        netChargeW,
+        etaTo80Hours,
+        etaTo100Hours,
+        etaTo100Ts: now + etaTo100Hours * 3600000
+      };
+    }
+
+    function resetJournalFilters() {
+      const sel = document.getElementById('journalFilterSelect');
+      const inp = document.getElementById('journalSearchInput');
+      if (sel) sel.value = 'all';
+      if (inp) inp.value = '';
+      renderJournalAndStats();
+    }
+
+    function isQuietHoursActive(now = Date.now()) {
+      if (!state.settings.quietModeEnabled) return false;
+      const parseHm = (str, fallbackMin) => {
+        if (!str || typeof str !== 'string' || !str.includes(':')) return fallbackMin;
+        const [h, m] = str.split(':').map(Number);
+        if (isNaN(h) || isNaN(m)) return fallbackMin;
+        return h * 60 + m;
+      };
+      const startMin = parseHm(state.settings.quietStartTime, 23 * 60);
+      const endMin = parseHm(state.settings.quietEndTime, 6 * 60 + 30);
+      if (startMin === endMin) return false;
+      const d = new Date(now);
+      const curMin = d.getHours() * 60 + d.getMinutes();
+      if (startMin < endMin) {
+        return curMin >= startMin && curMin < endMin;
+      } else {
+        // Через північ (наприклад, 23:00 -> 06:30)
+        return curMin >= startMin || curMin < endMin;
+      }
+    }
+
+    function computeMotohours(now = Date.now()) {
+      // Генератор: накопичений лічильник + поточний активний цикл + ручний офсет
+      let genLoggedMs = Number(state.genTotalMs) || 0;
+      if (state.genRunning && state.genStartTs) {
+        genLoggedMs += Math.max(0, now - state.genStartTs);
+      }
+      const genTotalHours = +( (genLoggedMs / 3600000) + (Number(state.genMotoHoursOffset) || 0) ).toFixed(2);
+      const genLastOil = Number(state.genLastOilChangeMotoHours) || 0;
+      const genSinceOilHours = Math.max(0, +(genTotalHours - genLastOil).toFixed(2));
+      const genOilInterval = Math.max(5, Number(state.settings.genOilIntervalHours) || 35);
+      const genOilRemainingHours = +(genOilInterval - genSinceOilHours).toFixed(2);
+
+      // Вебаста: накопичений лічильник + поточний активний цикл + ручний офсет
+      let webLoggedMs = Number(state.webTotalMs) || 0;
+      if (state.webastoRunning && state.webastoStartTs) {
+        webLoggedMs += Math.max(0, now - state.webastoStartTs);
+      }
+      const webTotalHours = +( (webLoggedMs / 3600000) + (Number(state.webastoMotoHoursOffset) || 0) ).toFixed(2);
+      const webLastService = Number(state.webastoLastServiceMotoHours) || 0;
+      const webSinceServiceHours = Math.max(0, +(webTotalHours - webLastService).toFixed(2));
+      const webServiceInterval = Math.max(20, Number(state.settings.webastoServiceIntervalHours) || 150);
+      const webServiceRemainingHours = +(webServiceInterval - webSinceServiceHours).toFixed(2);
+
+      return {
+        genTotalHours,
+        genSinceOilHours,
+        genOilInterval,
+        genOilRemainingHours,
+        genOilDue: genSinceOilHours >= genOilInterval,
+        webTotalHours,
+        webSinceServiceHours,
+        webServiceInterval,
+        webServiceRemainingHours,
+        webServiceDue: webSinceServiceHours >= webServiceInterval
+      };
+    }
+
+    function logGenOilChange() {
+      ensureAudioContext();
+      const mh = computeMotohours(Date.now());
+      state.genLastOilChangeMotoHours = mh.genTotalHours;
+      delete state.dismissedAlertKeys['gen_oil_service'];
+      addLog({
+        type: 'gen_service',
+        title: `🛢 Заміна мастила генератора (на ${mh.genTotalHours.toFixed(1)} мотогодинах)`,
+        detail: `Лічильник до наступної заміни скинуто (наступна через ${mh.genOilInterval} год).`
+      });
+      saveState();
+      renderAll();
+      showToast(`Зафіксовано заміну мастила гени на ${mh.genTotalHours.toFixed(1)} год`);
+    }
+
+    function logWebastoService() {
+      ensureAudioContext();
+      const mh = computeMotohours(Date.now());
+      state.webastoLastServiceMotoHours = mh.webTotalHours;
+      delete state.dismissedAlertKeys['webasto_service_due'];
+      addLog({
+        type: 'webasto_service',
+        title: `🔧 ТО / чистка Вебасти (на ${mh.webTotalHours.toFixed(1)} мотогодинах)`,
+        detail: `Лічильник обслуговування скинуто (наступне через ${mh.webServiceInterval} год).`
+      });
+      saveState();
+      renderAll();
+      showToast(`Зафіксовано ТО Вебасти на ${mh.webTotalHours.toFixed(1)} год`);
+    }
+
+    function setManualMotoHours(target) {
+      const mh = computeMotohours(Date.now());
+      if (target === 'gen') {
+        const valStr = prompt(`Вкажіть поточний загальний пробіг мотогодин генератора (зараз: ${mh.genTotalHours.toFixed(1)} год):`, mh.genTotalHours.toFixed(1));
+        if (valStr === null) return;
+        const val = parseFloat(valStr.replace(',', '.'));
+        if (isNaN(val) || val < 0) {
+          showToast('Некоректне значення мотогодин');
+          return;
+        }
+        const loggedOnly = mh.genTotalHours - (Number(state.genMotoHoursOffset) || 0);
+        state.genMotoHoursOffset = +(val - loggedOnly).toFixed(2);
+        saveState();
+        renderAll();
+        showToast(`Встановлено мотогодини гени: ${val.toFixed(1)} год`);
+      } else {
+        const valStr = prompt(`Вкажіть поточні загальні мотогодини Вебасти (зараз: ${mh.webTotalHours.toFixed(1)} год):`, mh.webTotalHours.toFixed(1));
+        if (valStr === null) return;
+        const val = parseFloat(valStr.replace(',', '.'));
+        if (isNaN(val) || val < 0) {
+          showToast('Некоректне значення мотогодин');
+          return;
+        }
+        const loggedOnly = mh.webTotalHours - (Number(state.webastoMotoHoursOffset) || 0);
+        state.webastoMotoHoursOffset = +(val - loggedOnly).toFixed(2);
+        saveState();
+        renderAll();
+        showToast(`Встановлено мотогодини Вебасти: ${val.toFixed(1)} год`);
+      }
+    }
+
+    function computeShiftSummary(period = '24h', now = Date.now()) {
+      let sinceTs = now - 24 * 3600000;
+      if (period === '12h') sinceTs = now - 12 * 3600000;
+      else if (period === '7d') sinceTs = now - 7 * 24 * 3600000;
+      else if (period === 'today') {
+        const d = new Date(now);
+        d.setHours(0, 0, 0, 0);
+        sinceTs = d.getTime();
+      }
+
+      const stats = computeLearnedStats();
+      const genRate = stats.genFuelRate || state.settings.defaultGenRate || 0.8;
+
+      let genMs = 0;
+      let genStarts = 0;
+      let webMs = 0;
+      let webDieselLiters = 0;
+      let webWhFromEf = 0;
+      let burnOffDone = false;
+      const targetBurnMs = (Math.max(10, Number(state.settings.burnOffTargetMinutes) || 15)) * 60000;
+
+      state.logs.forEach(l => {
+        if (l.ts < sinceTs) return;
+        if (l.type === 'gen_start') genStarts += 1;
+        if (l.type === 'gen_stop' && typeof l.durationMs === 'number') {
+          genMs += Math.max(0, l.durationMs);
+        }
+        if (l.type === 'webasto_stop') {
+          if (typeof l.durationMs === 'number') webMs += Math.max(0, l.durationMs);
+          if (typeof l.fuelUsed === 'number') webDieselLiters += Math.max(0, l.fuelUsed);
+          if (typeof l.webastoWh === 'number') webWhFromEf += Math.max(0, l.webastoWh);
+          if (Array.isArray(l.segments)) {
+            let highMs = 0;
+            l.segments.forEach(s => {
+              if (s.mode === 'P-05' || s.mode === 'P-06') {
+                highMs += Math.max(0, (s.endTs || 0) - (s.startTs || 0));
+              }
+            });
+            if (highMs >= targetBurnMs) burnOffDone = true;
+          }
+        }
+      });
+
+      // Враховуємо поточну активну роботу, що триває прямо зараз
+      if (state.genRunning && state.genStartTs) {
+        const st = Math.max(sinceTs, state.genStartTs);
+        if (now > st) genMs += (now - st);
+        if (state.genStartTs >= sinceTs) genStarts += 1;
+      }
+
+      if (state.webastoRunning && state.webastoStartTs) {
+        const st = Math.max(sinceTs, state.webastoStartTs);
+        if (now > st) webMs += (now - st);
+        const segs = [...(state.webastoModeSegments || [])];
+        if (state.webastoModeStartTs) {
+          segs.push({ mode: state.webastoMode, startTs: state.webastoModeStartTs, endTs: now });
+        }
+        let activeHigh = 0;
+        segs.forEach(s => {
+          const segStart = Math.max(sinceTs, s.startTs || 0);
+          const segEnd = Math.min(now, s.endTs || now);
+          if (segEnd > segStart) {
+            const mInfo = getWebastoModeInfo(s.mode);
+            const h = (segEnd - segStart) / 3600000;
+            webDieselLiters += h * (mInfo ? mInfo.normRate : 0.25);
+            webWhFromEf += h * (mInfo ? mInfo.watts : 18);
+            if (s.mode === 'P-05' || s.mode === 'P-06') {
+              activeHigh += (segEnd - segStart);
+            }
+          }
+        });
+        if (activeHigh >= targetBurnMs) burnOffDone = true;
+      }
+
+      const genFuelLiters = (genMs / 3600000) * genRate;
+      return {
+        genMs,
+        genStarts,
+        genFuelLiters,
+        webMs,
+        webDieselLiters,
+        webWhFromEf,
+        burnOffDone
+      };
+    }
+
+    function getBurnOffProgress(now = Date.now()) {
+      const targetMin = Math.max(10, Number(state.settings.burnOffTargetMinutes) || 15);
+      const targetMs = targetMin * 60000;
+      const intervalHours = Math.max(6, Number(state.settings.burnOffIntervalHours) || 24);
+      const intervalMs = intervalHours * 3600000;
+
+      // Перевіряємо активний безперервний час на P-05 або P-06 прямо зараз
+      let activeHighMs = 0;
+      if (state.webastoRunning) {
+        const segs = [...(state.webastoModeSegments || [])];
+        if (state.webastoModeStartTs) {
+          segs.push({ mode: state.webastoMode, startTs: state.webastoModeStartTs, endTs: now });
+        }
+        // Рахуємо безперервний хвіст на P-05/P-06
+        for (let i = segs.length - 1; i >= 0; i--) {
+          const s = segs[i];
+          if (s.mode === 'P-05' || s.mode === 'P-06') {
+            activeHighMs += Math.max(0, (s.endTs || now) - (s.startTs || now));
+          } else {
+            break;
+          }
+        }
+      }
+
+      // Шукаємо останнє завершене пропалювання в журналі або state.lastBurnOffTs
+      let lastCompletedTs = state.lastBurnOffTs || null;
+      let lowModeMsSinceBurnOff = 0;
+
+      state.logs.forEach(l => {
+        if (l.type === 'webasto_stop' && Array.isArray(l.segments)) {
+          let highMsInStop = 0;
+          l.segments.forEach(s => {
+            if (s.mode === 'P-05' || s.mode === 'P-06') {
+              highMsInStop += Math.max(0, (s.endTs || 0) - (s.startTs || 0));
+            }
+          });
+          if (highMsInStop >= targetMs && (!lastCompletedTs || l.ts > lastCompletedTs)) {
+            lastCompletedTs = l.ts;
+          }
+        }
+      });
+
+      // Якщо прямо зараз пропалювання досягло цілі
+      if (activeHighMs >= targetMs) {
+        lastCompletedTs = now;
+      }
+
+      // Рахуємо скільки годин Вебаста працювала на низьких режимах (P-01..P-03) після останнього пропалювання
+      const refBurnTs = lastCompletedTs || 0;
+      state.logs.forEach(l => {
+        if (l.type === 'webasto_stop' && l.ts > refBurnTs && Array.isArray(l.segments)) {
+          l.segments.forEach(s => {
+            if (s.mode === 'P-01' || s.mode === 'P-02' || s.mode === 'P-03') {
+              lowModeMsSinceBurnOff += Math.max(0, (s.endTs || 0) - (s.startTs || 0));
+            }
+          });
+        }
+      });
+      if (state.webastoRunning) {
+        const segs = [...(state.webastoModeSegments || [])];
+        if (state.webastoModeStartTs) {
+          segs.push({ mode: state.webastoMode, startTs: state.webastoModeStartTs, endTs: now });
+        }
+        segs.forEach(s => {
+          if ((s.endTs || now) > refBurnTs && (s.mode === 'P-01' || s.mode === 'P-02' || s.mode === 'P-03')) {
+            const st = Math.max(refBurnTs, s.startTs || 0);
+            lowModeMsSinceBurnOff += Math.max(0, (s.endTs || now) - st);
+          }
+        });
+      }
+
+      const elapsedSinceBurnMs = lastCompletedTs ? Math.max(0, now - lastCompletedTs) : null;
+      const isDueByTime = elapsedSinceBurnMs !== null
+        ? elapsedSinceBurnMs >= intervalMs
+        : (lowModeMsSinceBurnOff >= 4 * 3600000); // Якщо ще жодного разу не пропалювали, але вже 4+ год на P-01..P-03
+
+      return {
+        targetMin,
+        targetMs,
+        intervalHours,
+        activeHighMs,
+        activeRemainingMs: Math.max(0, targetMs - activeHighMs),
+        lastCompletedTs,
+        elapsedSinceBurnMs,
+        lowModeHoursSinceBurnOff: lowModeMsSinceBurnOff / 3600000,
+        isDue: !!state.settings.burnOffRemindEnabled && isDueByTime && activeHighMs < targetMs,
+        isCurrentlyBurningOff: state.webastoRunning && (state.webastoMode === 'P-05' || state.webastoMode === 'P-06')
+      };
+    }
+
+    function startBurnOffMode(targetCode = 'P-06') {
+      ensureAudioContext();
+      if (!state.webastoRunning) {
+        state.webastoMode = targetCode;
+        startWebasto();
+        showToast(`Запущено пропалювання сажі на ${targetCode} (тримайте 15–20 хв)`);
+        return;
+      }
+      if (state.webastoMode !== 'P-05' && state.webastoMode !== 'P-06') {
+        selectWebastoMode(targetCode);
+        showToast(`Перемкнено на ${targetCode} для пропалювання сажі (15–20 хв)`);
+      } else {
+        showToast(`Пропалювання вже йде на ${state.webastoMode}`);
+      }
+    }
+
+    function computeLiveWebastoFuelEstimate(now = Date.now()) {
+      const rate = getCurrentWebastoFuelRate();
+      if (typeof state.webastoFuelLiters !== 'number') {
+        return {
+          hasData: false,
+          rate,
+          estRemainingLiters: null,
+          estRemainingHours: null
+        };
+      }
+      let liveBurnedLiters = 0;
+      if (state.webastoRunning && state.webastoStartTs) {
+        const segs = [...(state.webastoModeSegments || [])];
+        if (state.webastoModeStartTs) {
+          segs.push({ mode: state.webastoMode, startTs: state.webastoModeStartTs, endTs: now });
+        }
+        segs.forEach(s => {
+          const sStart = Math.max(state.webastoStartTs, s.startTs || state.webastoStartTs);
+          const sEnd = Math.max(sStart, s.endTs || now);
+          const mInfo = getWebastoModeInfo(s.mode);
+          const segRate = mInfo ? mInfo.normRate : rate;
+          liveBurnedLiters += ((sEnd - sStart) / 3600000) * segRate;
+        });
+      }
+      const estRemainingLiters = Math.max(0, +(state.webastoFuelLiters - liveBurnedLiters).toFixed(2));
+      const estRemainingHours = rate > 0 ? (estRemainingLiters / rate) : null;
+      return {
+        hasData: true,
+        rate,
+        estRemainingLiters,
+        estRemainingHours
+      };
+    }
+
+    function getCurrentWebastoFuelRate() {
+      const mInfo = getWebastoModeInfo(state.webastoMode);
+      return mInfo ? mInfo.normRate : 0.25;
+    }
+
+    function getCurrentWebastoWatts(now = Date.now()) {
+      if (!state.webastoRunning) return 0;
+      const mInfo = getWebastoModeInfo(state.webastoMode);
+      const baseWatts = mInfo ? mInfo.watts : 18;
+      // Перші 2 хв після старту працює свічка розжарювання (~105 Вт)
+      if (state.webastoStartTs && (now - state.webastoStartTs) < 120000) {
+        return 105;
+      }
+      return baseWatts;
+    }
+
+    function computeEcoFlowLoadAndSoc(stats, now = Date.now()) {
+      const capWh = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
+      const learnedBaseW = stats && stats.learnedBaseLoadW ? stats.learnedBaseLoadW : null;
+      const baseRaw = Number(state.settings.efBaseLoadW);
+      const baseW = Math.max(0, isFinite(baseRaw) ? baseRaw : 45);
+      const effectiveBaseW = learnedBaseW || baseW;
+
+      const webastoW = getCurrentWebastoWatts(now);
+      const isGlowPlug = state.webastoRunning && state.webastoStartTs && (now - state.webastoStartTs) < 120000;
+      const totalLoadW = effectiveBaseW + webastoW;
+      const drainPctPerHour = (totalLoadW / capWh) * 100;
+      const drainMultiplier = effectiveBaseW > 0 ? (totalLoadW / effectiveBaseW) : 1;
+
+      // Розрахунок витраченої енергії з моменту останнього опорного % (efReferenceTs)
+      let estSoc = null;
+      let whConsumedSinceRef = 0;
+      let remainingHours = null;
+
+      if (typeof state.efReferenceSoc === 'number' && state.efReferenceTs && !state.genRunning) {
+        const refTs = state.efReferenceTs;
+        const elapsedHours = Math.max(0, (now - refTs) / 3600000);
+        // Базове споживання за весь час від refTs
+        whConsumedSinceRef += elapsedHours * effectiveBaseW;
+
+        // Додаємо енергію роботи Вебасти по кожному сегменту P1..P6 після refTs
+        const segments = [...(state.webastoModeSegments || [])];
+        if (state.webastoRunning && state.webastoModeStartTs) {
+          segments.push({
+            mode: state.webastoMode,
+            startTs: state.webastoModeStartTs,
+            endTs: now
+          });
+        }
+
+        // Також враховуємо завершені цикли Вебасти з журналу, що відбувалися після refTs
+        state.logs.forEach(l => {
+          if (l.type === 'webasto_stop' && Array.isArray(l.segments)) {
+            l.segments.forEach(s => segments.push(s));
+          }
+        });
+
+        segments.forEach(seg => {
+          const s = Math.max(refTs, seg.startTs || 0);
+          const e = Math.min(now, seg.endTs || now);
+          if (e > s) {
+            const mInfo = getWebastoModeInfo(seg.mode);
+            const w = mInfo ? mInfo.watts : 18;
+            whConsumedSinceRef += ((e - s) / 3600000) * w;
+          }
+        });
+
+        // Імпульси свічки розжарювання (старт + продувка ~3.5 Вт·год за цикл)
+        if (typeof state.webastoSurgeWhPending === 'number' && state.webastoSurgeWhPending > 0) {
+          whConsumedSinceRef += state.webastoSurgeWhPending;
+        }
+
+        const pctDropped = (whConsumedSinceRef / capWh) * 100;
+        estSoc = Math.max(0, Math.min(100, +(state.efReferenceSoc - pctDropped).toFixed(1)));
+        const remWh = (estSoc / 100) * capWh;
+        remainingHours = totalLoadW > 0 ? (remWh / totalLoadW) : null;
+      }
+
+      return {
+        capWh,
+        effectiveBaseW,
+        webastoW,
+        isGlowPlug,
+        totalLoadW,
+        drainPctPerHour,
+        drainMultiplier,
+        estSoc,
+        whConsumedSinceRef,
+        remainingHours
+      };
+    }
+
+    function getLiveGenFuel(now, rate) {
+      if (typeof state.genFuelLiters !== 'number') return null;
+      let burned = 0;
+      if (state.genRunning && state.genStartTs) {
+        burned = ((now - state.genStartTs) / 3600000) * (rate || state.settings.defaultGenRate || 0.8);
+      }
+      return Math.max(0, +(state.genFuelLiters - burned).toFixed(2));
+    }
+
+    function collectTriggeredAlerts(stats, now) {
+      const alerts = [];
+      const minRep = state.settings.minRepeats;
+      const rate = getCurrentWebastoFuelRate();
+
+      // 1. Нагадування по EcoFlow під час зарядки від генератора
+      if (state.genRunning && state.genStartTs) {
+        const curGenMs = now - state.genStartTs;
+        if (stats.avgGenRunMs && stats.genRunsCount >= minRep && curGenMs >= stats.avgGenRunMs * 0.9) {
+          alerts.push({
+            key: 'ef_charge_ready',
+            tone: 'gen',
+            title: '⚡ EcoFlow / Генератор: зарядка близька до завершення',
+            text: `Генератор заряджає EcoFlow вже ${formatDuration(curGenMs)} (середній час за ${stats.genRunsCount} циклами — ${formatDuration(stats.avgGenRunMs)}). Перевірте заряд та вимикайте гену.`
+          });
+        }
+      }
+
+      // 2. Нагадування по EcoFlow після вимкнення генератора (з урахуванням навантаження від Вебасти P1..P6)
+      const efLoad = computeEcoFlowLoadAndSoc(stats, now);
+      const lowSocThreshold = Number(state.settings.efLowSocAlert) || 20;
+
+      if (!state.genRunning && typeof efLoad.estSoc === 'number' && efLoad.estSoc <= lowSocThreshold) {
+        const webNote = state.webastoRunning ? ` (Вебаста ${state.webastoMode} додає +${efLoad.webastoW} Вт)` : '';
+        alerts.push({
+          key: 'ef_low_soc',
+          tone: 'ef',
+          critical: true,
+          title: `🔋 EcoFlow: розрахунковий заряд ~${Math.round(efLoad.estSoc)}%`,
+          text: `Через навантаження ${efLoad.totalLoadW} Вт${webNote} заряд EcoFlow знизився орієнтовно до ${Math.round(efLoad.estSoc)}% (залишилось ~${formatHoursShort(efLoad.remainingHours)}). Готуйте генератор!`
+        });
+      }
+
+      if (!state.genRunning && state.efTimerRunning && state.efStartTs) {
+        const efMs = now - state.efStartTs;
+        const efHours = efMs / 3600000;
+        const avgEfH = stats.avgEfCycleMs ? stats.avgEfCycleMs / 3600000 : null;
+        // Коригуємо очікуваний час роботи EcoFlow на коефіцієнт прискореного розряду від Вебасти
+        const adjustedAvgEfH = avgEfH && efLoad.drainMultiplier > 1 ? (avgEfH / efLoad.drainMultiplier) : avgEfH;
+        const avgPctNote = typeof stats.avgStartPct === 'number' ? ` Зазвичай стартуєте гену при ~${stats.avgStartPct}%.` : '';
+        const webBoostNote = state.webastoRunning
+          ? ` Увімкнена Вебаста (${state.webastoMode}, +${efLoad.webastoW} Вт) прискорює розряд у ${efLoad.drainMultiplier.toFixed(1)}×.`
+          : '';
+
+        if (adjustedAvgEfH && stats.efCyclesCount >= minRep && efHours >= adjustedAvgEfH * 0.85) {
+          alerts.push({
+            key: 'ef_discharge_remind',
+            tone: 'ef',
+            title: '🔋 EcoFlow: наближається час підзаряду',
+            text: `Таймер EcoFlow ${formatDuration(efMs)} (скоригований ресурс — ${formatHoursShort(adjustedAvgEfH)}).${webBoostNote}${avgPctNote}`
+          });
+        } else if (efHours >= state.settings.efRemindHours) {
+          alerts.push({
+            key: 'ef_discharge_remind',
+            tone: 'ef',
+            title: '🔋 EcoFlow: досягнуто порогу нагадування',
+            text: `Від вимкнення генератора минуло ${formatDuration(efMs)} (поріг ${state.settings.efRemindHours} год).${webBoostNote}${avgPctNote}`
+          });
+        }
+      }
+
+      // 3. Мало пального для генератора (з урахуванням вже відпрацьованого часу поточного циклу)
+      if (typeof state.genFuelLiters === 'number') {
+        const liveGenFuel = getLiveGenFuel(now, stats.genFuelRate);
+        const remGenHours = liveGenFuel / stats.genFuelRate;
+        if (remGenHours <= state.settings.lowFuelHours) {
+          alerts.push({
+            key: 'gen_low_fuel',
+            tone: 'fuel',
+            critical: true,
+            title: '⛽ Пальне генератора: малий залишок',
+            text: `У баку генератора залишилось ~${liveGenFuel.toFixed(1)} л (орієнтовно на ${formatHoursShort(remGenHours)}). Час дозаправити!`
+          });
+        }
+      }
+
+      // 4. Мало дизелю для Вебасти
+      if (typeof state.webastoFuelLiters === 'number' && rate > 0) {
+        const remWebHours = state.webastoFuelLiters / rate;
+        if (remWebHours <= state.settings.lowFuelHours) {
+          alerts.push({
+            key: 'webasto_low_fuel',
+            tone: 'fuel',
+            critical: true,
+            title: `🛢 Дизель Вебасти (${state.webastoMode}): малий залишок`,
+            text: `Дизелю залишилось ~${state.webastoFuelLiters} л — у режимі ${state.webastoMode} вистачить ~на ${formatHoursShort(remWebHours)}.`
+          });
+        }
+      }
+
+      // 5. Щоденне пропалювання Вебасти на P-05 або P-06 (15–20 хв)
+      const burn = getBurnOffProgress(now);
+      if (burn.isDue) {
+        const sinceStr = burn.elapsedSinceBurnMs !== null
+          ? `минуло ${formatHoursShort(burn.elapsedSinceBurnMs / 3600000)} від останнього пропалювання`
+          : `накопичено ${formatHoursShort(burn.lowModeHoursSinceBurnOff)} роботи на малих режимах (P-01…P-03)`;
+        alerts.push({
+          key: 'webasto_burn_off',
+          tone: 'fuel',
+          title: '🔥 Вебаста: час щоденного пропалювання сажі (P-05 / P-06)',
+          text: `Рекомендовано увімкнути режим P-05 або P-06 на 15–20 хв (${sinceStr}), щоб випалити сажу з камери згоряння та свічки.`
+        });
+      }
+
+      // 6. Регламент заміни мастила генератора та ТО Вебасти по мотогодинах
+      const mh = computeMotohours(now);
+      if (mh.genOilDue) {
+        alerts.push({
+          key: 'gen_oil_service',
+          tone: 'gen',
+          critical: false,
+          title: `🛢 Генератор: час замінити мастило (${mh.genSinceOilHours.toFixed(1)} / ${mh.genOilInterval} год)`,
+          text: `Від попередньої заміни напрацьовано ${mh.genSinceOilHours.toFixed(1)} мотогодин (загалом ${mh.genTotalHours.toFixed(1)} год). Відмітьте заміну у вкладці «Журнал».`
+        });
+      }
+      if (mh.webServiceDue) {
+        alerts.push({
+          key: 'webasto_service_due',
+          tone: 'fuel',
+          critical: false,
+          title: `🔧 Вебаста: планове ТО / чистка (${mh.webSinceServiceHours.toFixed(1)} / ${mh.webServiceInterval} год)`,
+          text: `Напрацьовано ${mh.webSinceServiceHours.toFixed(1)} мотогодин (загалом ${mh.webTotalHours.toFixed(1)} год). Перевірте фільтр, сітку повітря та камеру згоряння.`
+        });
+      }
+
+      return alerts;
+    }
+
+    function dismissAlert(key) {
+      state.dismissedAlertKeys[key] = Date.now();
+      saveState();
+      renderTimersAndStatuses();
+    }
+
+    function dismissAllAlerts() {
+      const now = Date.now();
+      const stats = computeLearnedStats();
+      const all = collectTriggeredAlerts(stats, now);
+      all.forEach(a => {
+        state.dismissedAlertKeys[a.key] = now;
+      });
+      saveState();
+      renderTimersAndStatuses();
+      showToast('Нагадування позначено як прийняті');
+    }
+
+    function snoozeAlerts(minutes = 15) {
+      state.snoozeUntilTs = Date.now() + minutes * 60000;
+      saveState();
+      renderTimersAndStatuses();
+      showToast(`Нагадування відкладено на ${minutes} хв`);
+    }
+
+    function replayAlertSound() {
+      ensureAudioContext();
+      const stats = computeLearnedStats();
+      const all = collectTriggeredAlerts(stats, Date.now());
+      const tone = all.length ? all[0].tone : 'ef';
+      const prevSound = state.settings.soundEnabled;
+      state.settings.soundEnabled = true;
+      playTonePattern(tone);
+      state.settings.soundEnabled = prevSound;
+    }
+
+    function processAlerts(stats, now) {
+      const banner = document.getElementById('activeAlertsBanner');
+      const list = document.getElementById('activeAlertsList');
+      const statusBadge = document.getElementById('alertStatusBadge');
+
+      const quietActive = isQuietHoursActive(now);
+      if (quietActive) {
+        statusBadge.textContent = `🌙 Ніч/Тиша (${state.settings.quietStartTime}–${state.settings.quietEndTime})`;
+      } else {
+        statusBadge.textContent = state.settings.soundEnabled ? '🔊 Звук увімкнено' : '🔇 Звук вимкнено';
+      }
+
+      const allTriggered = collectTriggeredAlerts(stats, now);
+      const repeatMs = Math.max(1, Number(state.settings.alertRepeatMin) || 15) * 60000;
+      const isSnoozed = state.snoozeUntilTs && now < state.snoozeUntilTs;
+
+      const activeAlerts = isSnoozed
+        ? []
+        : allTriggered.filter(a => {
+            const dismissedAt = state.dismissedAlertKeys[a.key];
+            if (!dismissedAt) return true;
+            return (now - dismissedAt) >= repeatMs;
+          });
+
+      if (!activeAlerts.length) {
+        banner.classList.remove('active');
+        list.innerHTML = '';
+        list.dataset.keys = '';
+        if (!allTriggered.length) {
+          statusBadge.className = quietActive ? 'badge badge-off' : 'badge badge-wait';
+        }
+        return;
+      }
+
+      statusBadge.className = 'badge badge-alert';
+      statusBadge.textContent = quietActive
+        ? `🌙 Тихо · Нагадувань: ${activeAlerts.length}`
+        : `🔔 Нагадувань: ${activeAlerts.length}`;
+
+      banner.classList.add('active');
+
+      // Перебудовуємо список лише при зміні набору сповіщень; інакше оновлюємо тільки текст,
+      // щоб кнопки «Прийнято» не перемальовувались щосекунди (інакше тап міг не спрацьовувати).
+      const keySig = activeAlerts.map(a => a.key).join('|');
+      if (list.dataset.keys !== keySig) {
+        list.innerHTML = activeAlerts.map(a => `
+          <div class="alert-row">
+            <div>
+              <strong data-alert-title="${esc(a.key)}">${esc(a.title)}</strong>
+              <div class="small" style="color:#fde68a;" data-alert-text="${esc(a.key)}">${esc(a.text)}</div>
+            </div>
+            <button class="chip-btn" onclick="dismissAlert('${esc(a.key)}')">✓ Прийнято</button>
+          </div>
+        `).join('');
+        list.dataset.keys = keySig;
+      } else {
+        activeAlerts.forEach(a => {
+          const tEl = list.querySelector(`[data-alert-title="${a.key}"]`);
+          if (tEl && tEl.textContent !== a.title) tEl.textContent = a.title;
+          const xEl = list.querySelector(`[data-alert-text="${a.key}"]`);
+          if (xEl && xEl.textContent !== a.text) xEl.textContent = a.text;
+        });
+      }
+
+      const signature = activeAlerts.map(a => a.key).sort().join('|');
+      const lastFire = processAlerts._lastFireTs || 0;
+      if (signature !== lastNotifiedSignature || (now - lastFire) >= repeatMs) {
+        lastNotifiedSignature = signature;
+        processAlerts._lastFireTs = now;
+        if (typeof pushSyncSoon === 'function') pushSyncSoon();
+        const hasCritical = activeAlerts.some(a => a.critical);
+        const allowSoundNow = !quietActive || (state.settings.quietAllowCritical && hasCritical);
+        if (allowSoundNow) {
+          playTonePattern(activeAlerts[0].tone);
+          triggerBrowserNotification(
+            activeAlerts[0].title,
+            activeAlerts.map(x => x.text).join(' — '),
+            'bars-' + activeAlerts[0].key
+          );
+        }
+      }
+    }
+
+    function renderHints(stats) {
+      const list = document.getElementById('smartHints');
+      const now = Date.now();
+      const curHour = new Date(now).getHours();
+      const minRep = state.settings.minRepeats;
+      const hints = [];
+
+      const totalCycles = stats.genRunsCount + stats.efCyclesCount + stats.webStopsCount;
+      document.getElementById('cyclesCountBadge').textContent = `Циклів у базі: ${totalCycles}`;
+
+      if (state.genRunning && state.genStartTs) {
+        const curGenMs = now - state.genStartTs;
+        const pctTag = typeof stats.lastStartPct === 'number' ? ` (старт із ${stats.lastStartPct}%)` : '';
+        if (stats.avgGenRunMs && stats.genRunsCount >= minRep && curGenMs >= stats.avgGenRunMs * 0.9) {
+          hints.push({
+            cls: 'action',
+            text: `Генератор заряджає EcoFlow вже ${formatDuration(curGenMs)}${pctTag} (середній час зарядки за ${stats.genRunsCount} циклами — ${formatDuration(stats.avgGenRunMs)}). Можливо, час вимикати генератор і запускати таймер EcoFlow.`,
+            meta: 'Навчено на історії зарядки EcoFlow від генератора'
+          });
+        } else {
+          hints.push({
+            cls: '',
+            text: `Зарядка EcoFlow від генератора триває ${formatDuration(curGenMs)}${pctTag}. Після вимкнення генератора фіксується час зарядки й автоматично стартує таймер EcoFlow.`,
+            meta: 'Активний цикл зарядки EcoFlow'
+          });
+        }
+      } else if (state.efTimerRunning && state.efStartTs) {
+        const efMs = now - state.efStartTs;
+        const efHours = efMs / 3600000;
+        const efLoad = computeEcoFlowLoadAndSoc(stats, now);
+        const avgEfH = stats.avgEfCycleMs ? stats.avgEfCycleMs / 3600000 : null;
+        const lastChargeNote = stats.lastChargeMs ? ` (заряджало: ${formatDuration(stats.lastChargeMs)})` : '';
+        const socText = typeof efLoad.estSoc === 'number'
+          ? ` · Оцінка заряду: ~${Math.round(efLoad.estSoc)}% (залишок ~${formatHoursShort(efLoad.remainingHours)})`
+          : '';
+        const webLoadText = state.webastoRunning
+          ? ` · Вебаста ${state.webastoMode} (+${efLoad.webastoW} Вт) прискорює розряд у ${efLoad.drainMultiplier.toFixed(1)}×`
+          : '';
+
+        if (avgEfH && stats.efCyclesCount >= minRep && efHours >= avgEfH * 0.85) {
+          hints.push({
+            cls: 'warn',
+            text: `Таймер EcoFlow ${formatDuration(efMs)}${lastChargeNote}${socText}${webLoadText}. Наближається час підзаряду.`,
+            meta: `Навчено на ${stats.efCyclesCount} циклах EcoFlow · Навантаження ${efLoad.totalLoadW} Вт`
+          });
+        } else if (efHours >= state.settings.efRemindHours) {
+          hints.push({
+            cls: 'warn',
+            text: `Від вимкнення генератора минуло ${formatDuration(efMs)}${lastChargeNote}${socText}${webLoadText}. Перевірте EcoFlow.`,
+            meta: 'Поріг нагадування EcoFlow'
+          });
+        } else {
+          hints.push({
+            cls: state.webastoRunning ? 'action' : '',
+            text: `EcoFlow працює ${formatDuration(efMs)}${lastChargeNote}${socText}${webLoadText}.`,
+            meta: `Сумарне навантаження на EcoFlow: ${efLoad.totalLoadW} Вт (~${efLoad.drainPctPerHour.toFixed(1)}%/год)`
+          });
+        }
+      } else if (stats.genHabit && stats.genHabit.confirmed && Math.abs(stats.genHabit.hour - curHour) <= 1) {
+        hints.push({
+          cls: 'action',
+          text: `Зазвичай близько ${stats.genHabit.label} ви запускаєте генератор для підзаряду (повторено ${stats.genHabit.count} з ${stats.genHabit.total} разів).`,
+          meta: 'Часовий паттерн генератора'
+        });
+      }
+
+      if (typeof state.genFuelLiters === 'number') {
+        const remHours = state.genFuelLiters / stats.genFuelRate;
+        if (remHours <= state.settings.lowFuelHours) {
+          hints.push({
+            cls: 'warn',
+            text: `У баку генератора залишилось ~${state.genFuelLiters} л (вистачить приблизно на ${formatHoursShort(remHours)}). Час заправити!`,
+            meta: 'Контроль пального генератора'
+          });
+        }
+      }
+
+      if (state.webastoRunning && state.webastoStartTs) {
+        const wMs = now - state.webastoStartTs;
+        const rate = getCurrentWebastoFuelRate();
+        const wEst = computeLiveWebastoFuelEstimate(now);
+        if (wEst.hasData && rate > 0) {
+          const estHours = wEst.estRemainingHours;
+          hints.push({
+            cls: estHours <= state.settings.lowFuelHours ? 'warn' : '',
+            text: `Вебаста працює ${formatDuration(wMs)} у режимі ${state.webastoMode} (~${rate.toFixed(2)} л/год). Приблизно в баку ~${wEst.estRemainingLiters} л дизелю — за поточного режиму вистачить ~на ${formatHoursShort(estHours)}.`,
+            meta: `Прогноз залишку дизелю та автономності в режимі ${state.webastoMode}`
+          });
+        } else {
+          hints.push({
+            cls: '',
+            text: `Вебаста в роботі (${formatDuration(wMs)}) на режимі ${state.webastoMode} (~${rate.toFixed(2)} л/год). Вкажіть літри дизелю, щоб бачити точний залишок у годинах.`,
+            meta: 'Моніторинг режиму Вебасти'
+          });
+        }
+      } else {
+        const wIdleEst = computeLiveWebastoFuelEstimate(now);
+        if (wIdleEst.hasData) {
+          const estHours = wIdleEst.estRemainingHours;
+          if (estHours <= state.settings.lowFuelHours) {
+            hints.push({
+              cls: 'warn',
+              text: `Приблизно дизелю в баку Вебасти залишилось ~${wIdleEst.estRemainingLiters} л — на режимі ${state.webastoMode} цього вистачить лише на ${formatHoursShort(estHours)}. Варто дозаправити.`,
+              meta: 'Контроль дизелю Вебасти'
+            });
+          }
+        }
+        if (stats.webHabit && stats.webHabit.confirmed && Math.abs(stats.webHabit.hour - curHour) <= 1) {
+          hints.push({
+            cls: 'action',
+            text: `Зазвичай близько ${stats.webHabit.label} ви запускаєте Вебасту (${stats.webHabit.count} з ${stats.webHabit.total} разів).`,
+            meta: 'Часовий паттерн Вебасти'
+          });
+        }
+      }
+
+      const burnInfo = getBurnOffProgress(now);
+      if (burnInfo.isCurrentlyBurningOff) {
+        if (burnInfo.activeHighMs >= burnInfo.targetMs) {
+          hints.push({
+            cls: '',
+            text: `✅ Пропалювання сажі на ${state.webastoMode} виконано (${formatDuration(burnInfo.activeHighMs)} ≥ ${burnInfo.targetMin} хв). Можна перемикати на робочий режим або штатно вимикати.`,
+            meta: 'Камера згоряння прогріта (>210 °C)'
+          });
+        } else {
+          hints.push({
+            cls: 'action',
+            text: `🔥 Йде пропалювання сажі на ${state.webastoMode}: вже ${formatDuration(burnInfo.activeHighMs)} з ${burnInfo.targetMin} хв (залишилось ${formatDuration(burnInfo.activeRemainingMs)}).`,
+            meta: 'Рекомендована тривалість: 15–20 хвилин'
+          });
+        }
+      } else if (burnInfo.isDue) {
+        const reason = burnInfo.elapsedSinceBurnMs !== null
+          ? `від попереднього пропалювання минуло ${formatHoursShort(burnInfo.elapsedSinceBurnMs / 3600000)}`
+          : `напрацьовано ${formatHoursShort(burnInfo.lowModeHoursSinceBurnOff)} на економ-режимах`;
+        hints.push({
+          cls: 'warn',
+          text: `🔥 Час провести щоденне пропалювання Вебасти на режимі P-05 або P-06 протягом 15–20 хвилин (${reason}).`,
+          meta: 'Профілактика закоксовування та помилок Е-08/Е-10'
+        });
+      }
+
+      if (!hints.length) {
+        hints.push({
+          cls: '',
+          text: 'Перед запуском генератора введіть % заряду EcoFlow і натисніть «Увімкнути Гена» — програма зафіксує початковий %, порахує скільки часу заряджало EcoFlow, а після вимкнення гени автоматично запустить таймер EcoFlow.',
+          meta: 'Готово до роботи'
+        });
+      }
+
+      const html = hints.map(h => `
+        <div class="hint-item ${h.cls}">
+          <div>${h.text}</div>
+          <div class="hint-meta">${h.meta}</div>
+        </div>
+      `).join('');
+      if (list._lastHtml !== html) {
+        list.innerHTML = html;
+        list._lastHtml = html;
+      }
+    }
+
+    function renderTimersAndStatuses() {
+      const now = Date.now();
+      const stats = computeLearnedStats();
+
+      const genBadge = document.getElementById('genBadge');
+      const genTimerLabel = document.getElementById('genTimerLabel');
+      const genTimerVal = document.getElementById('genTimerVal');
+      const genSubInfo = document.getElementById('genSubInfo');
+
+      const efChargeLabel = document.getElementById('efChargeLabel');
+      const efChargeVal = document.getElementById('efChargeVal');
+      const efChargeSubInfo = document.getElementById('efChargeSubInfo');
+
+      const editChargeBtn = document.getElementById('btnEditChargeStartPct');
+      if (state.genRunning && state.genStartTs) {
+        if (editChargeBtn) editChargeBtn.style.display = 'inline-flex';
+        const activeChargeMs = now - state.genStartTs;
+        genBadge.className = 'badge badge-on';
+        genBadge.textContent = 'Генератор ПРАЦЮЄ';
+        genTimerLabel.textContent = 'Час роботи генератора зараз';
+        genTimerVal.textContent = formatDuration(activeChargeMs);
+
+        efChargeLabel.textContent = 'Заряджає EcoFlow зараз (у реальному часі)';
+        efChargeVal.textContent = formatDuration(activeChargeMs);
+        const chargeEta = computeEcoFlowChargeEta(stats, now);
+        if (chargeEta) {
+          const eta80Str = chargeEta.etaTo80Hours > 0 ? `80% через ~${formatHoursShort(chargeEta.etaTo80Hours)}` : '80% пройдено';
+          const eta100Str = `100% через ~${formatHoursShort(chargeEta.etaTo100Hours)}`;
+          efChargeSubInfo.textContent = `Старт з ${chargeEta.startPct}% → орієнтовно ~${Math.round(chargeEta.estCurPct)}% (${eta80Str} · ${eta100Str} при ${chargeEta.netChargeW} Вт)`;
+        } else {
+          efChargeSubInfo.textContent = stats.avgGenRunMs
+            ? `Середній час зарядки EcoFlow (${stats.genRunsCount} циклів): ${formatDuration(stats.avgGenRunMs)}`
+            : 'Рахує тривалість поточного заряду EcoFlow від генератора';
+        }
+      } else {
+        if (editChargeBtn) editChargeBtn.style.display = 'none';
+        genBadge.className = 'badge badge-off';
+        genBadge.textContent = 'Генератор вимкнено';
+        genTimerLabel.textContent = 'Генератор зупинено';
+        genTimerVal.textContent = '00:00:00';
+
+        efChargeLabel.textContent = 'Скільки часу заряджало EcoFlow (останній цикл)';
+        efChargeVal.textContent = stats.lastChargeMs ? formatDuration(stats.lastChargeMs) : '00:00:00';
+        efChargeSubInfo.textContent = stats.avgGenRunMs
+          ? `Середній час зарядки EcoFlow (${stats.genRunsCount} циклів): ${formatDuration(stats.avgGenRunMs)} (${formatHoursShort(stats.avgGenRunMs / 3600000)})`
+          : 'Після вимкнення генератора тут зафіксується точний час зарядки EcoFlow';
+      }
+
+      genSubInfo.textContent = stats.avgGenRunMs
+        ? `Середній цикл роботи гени / зарядки (${stats.genRunsCount}): ${formatDuration(stats.avgGenRunMs)}`
+        : 'Ще немає завершених циклів генератора для середнього часу';
+
+      const efTimerLabel = document.getElementById('efTimerLabel');
+      const efTimerVal = document.getElementById('efTimerVal');
+      const efSubInfo = document.getElementById('efSubInfo');
+
+      if (state.efTimerRunning && state.efStartTs) {
+        const efMs = now - state.efStartTs;
+        efTimerLabel.textContent = 'Скільки тримає / минуло від вимкнення гени (до підзаряду)';
+        efTimerVal.textContent = formatDuration(efMs);
+        efSubInfo.textContent = stats.avgEfCycleMs
+          ? `Середній інтервал до наступного підзаряду: ${formatHoursShort(stats.avgEfCycleMs / 3600000)}`
+          : 'Таймер стартував автоматично після вимкнення генератора';
+      } else if (state.genRunning) {
+        efTimerLabel.textContent = 'Таймер автономності EcoFlow (очікує вимкнення гени)';
+        efTimerVal.textContent = 'ЗАРЯДКА';
+        efSubInfo.textContent = 'Після вимкнення генератора таймер EcoFlow запуститься автоматично';
+      } else {
+        efTimerLabel.textContent = 'Таймер EcoFlow (очікує циклу)';
+        efTimerVal.textContent = '00:00:00';
+        efSubInfo.textContent = stats.avgEfCycleMs
+          ? `Останній вивчений інтервал: ${formatHoursShort(stats.avgEfCycleMs / 3600000)}`
+          : 'Запускається автоматично після вимкнення генератора';
+      }
+
+      const efLoad = computeEcoFlowLoadAndSoc(stats, now);
+      const efLoadHeader = document.getElementById('efLoadHeader');
+      const efEstSocBadge = document.getElementById('efEstSocBadge');
+      const efLoadDetail = document.getElementById('efLoadDetail');
+
+      if (efLoadHeader && efEstSocBadge && efLoadDetail) {
+        if (state.genRunning) {
+          efLoadHeader.textContent = '⚡ EcoFlow заряджається від генератора';
+          efEstSocBadge.className = 'badge badge-on';
+          efEstSocBadge.textContent = state.webastoRunning ? `Паралельно Вебаста ${state.webastoMode} (${efLoad.webastoW} Вт)` : 'Йде зарядка';
+          efLoadDetail.textContent = state.webastoRunning
+            ? `Під час роботи Вебасти (${state.webastoMode}, +${efLoad.webastoW} Вт) частина потужності йде на обігрівач.`
+            : 'Після вимкнення генератора почнеться автоматичний відлік розряду EcoFlow.';
+        } else {
+          const webPart = state.webastoRunning
+            ? ` + Вебаста ${state.webastoMode} (${efLoad.webastoW} Вт${efLoad.isGlowPlug ? ' — розпал свічки' : ''})`
+            : ' (Вебаста вимкнена)';
+          efLoadHeader.textContent = `⚡ Навантаження: ${efLoad.totalLoadW} Вт (~${efLoad.drainPctPerHour.toFixed(1)}%/год)`;
+
+          if (typeof efLoad.estSoc === 'number') {
+            const socRound = Math.round(efLoad.estSoc);
+            const isAfterFuelEmpty = !!(state.efLastGenStopTs && Math.abs(state.efLastGenStopTs - (state.efReferenceTs || 0)) < 2000 && typeof state.lastEfFuelOutSoc === 'number');
+            efEstSocBadge.textContent = isAfterFuelEmpty
+              ? `При закінченні пального ~${socRound}%`
+              : `Залишок ~${socRound}%`;
+            efEstSocBadge.className = socRound <= (state.settings.efLowSocAlert || 20) ? 'badge badge-alert' : 'badge badge-wait';
+            const speedNote = state.webastoRunning
+              ? ` · Розряд прискорено у ${efLoad.drainMultiplier.toFixed(1)}×`
+              : '';
+            const fuelStopPrefix = isAfterFuelEmpty
+              ? `Зафіксовано при закінченні пального: ~${state.lastEfFuelOutSoc}% · `
+              : '';
+            efLoadDetail.textContent = `${fuelStopPrefix}Фон ${efLoad.effectiveBaseW} Вт${webPart} · Вистачить орієнтовно на ${formatHoursShort(efLoad.remainingHours)}${speedNote}`;
+          } else {
+            efEstSocBadge.className = 'badge badge-off';
+            efEstSocBadge.textContent = 'Вкажіть %';
+            efLoadDetail.textContent = `Фон ${efLoad.effectiveBaseW} Вт${webPart}. Введіть поточний % EcoFlow нижче, щоб бачити залишок у % і годинах.`;
+          }
+        }
+      }
+
+      const efPctStatusEl = document.getElementById('efPercentStatus');
+      if (state.genRunning && getChargeAnchor()) {
+        const cEta = computeEcoFlowChargeEta(stats, now);
+        const curApprox = cEta ? ` (зараз ~${Math.round(cEta.estCurPct)}%)` : '';
+        const stPct = cEta ? cEta.startPct : state.lastEfChargeStartPercent;
+        efPctStatusEl.textContent = `Поточний цикл зарядки: старт з ${stPct}%${curApprox}`;
+      } else if (!state.genRunning && typeof efLoad.estSoc === 'number') {
+        const curSocRound = Math.round(efLoad.estSoc);
+        const stopNote = typeof state.lastEfEndPercent === 'number' ? ` · Після гени було ~${state.lastEfEndPercent}%` : '';
+        efPctStatusEl.textContent = `Поточний розрахунковий залишок EcoFlow: ~${curSocRound}%${stopNote}`;
+      } else if (typeof stats.lastStartPct === 'number') {
+        const avgStr = typeof stats.avgStartPct === 'number' && stats.socCount > 1
+          ? ` · Середній % при запуску гени: ${stats.avgStartPct}%`
+          : '';
+        efPctStatusEl.textContent = `Останній залишок EcoFlow перед пуском гени: ${stats.lastStartPct}%${avgStr}`;
+      } else {
+        efPctStatusEl.textContent = 'Останній зафіксований % перед запуском гени: не вказано';
+      }
+
+      const genFuelEl = document.getElementById('genFuelStatus');
+      if (typeof state.genFuelLiters === 'number') {
+        const estH = state.genFuelLiters / stats.genFuelRate;
+        genFuelEl.textContent = `В баку Гени: ~${state.genFuelLiters} л (орієнтовно на ${formatHoursShort(estH)} при ${stats.genFuelRate} л/год)`;
+      } else {
+        genFuelEl.textContent = 'Залишок пального в баку Гени: не задано';
+      }
+
+      const webBadge = document.getElementById('webastoBadge');
+      const webTimerLabel = document.getElementById('webastoTimerLabel');
+      const webTimerVal = document.getElementById('webastoTimerVal');
+      const webModeInfo = document.getElementById('webastoModeInfo');
+
+      const rate = getCurrentWebastoFuelRate();
+      if (state.webastoRunning && state.webastoStartTs) {
+        webBadge.className = 'badge badge-on';
+        webBadge.textContent = `Вебаста ПРАЦЮЄ (${state.webastoMode})`;
+        webTimerLabel.textContent = `Час роботи Вебасти (${state.webastoMode})`;
+        webTimerVal.textContent = formatDuration(now - state.webastoStartTs);
+      } else {
+        webBadge.className = 'badge badge-off';
+        webBadge.textContent = 'Вимкнено';
+        webTimerLabel.textContent = 'Вебаста вимкнена';
+        webTimerVal.textContent = '00:00:00';
+      }
+
+      const webFuelEst = computeLiveWebastoFuelEstimate(now);
+      const fuelLeftStr = webFuelEst.hasData
+        ? `залишилось ~${webFuelEst.estRemainingLiters} л (~${formatHoursShort(webFuelEst.estRemainingHours)})`
+        : 'вкажіть літри дизелю для прогнозу';
+      webModeInfo.textContent = `Режим: ${state.webastoMode} · Витрата: ~${rate.toFixed(2)} л/год · ${fuelLeftStr}`;
+
+      const webFuelEl = document.getElementById('webastoFuelStatus');
+      if (webFuelEst.hasData) {
+        webFuelEl.textContent = `Приблизно дизелю в баку Вебасти: ~${webFuelEst.estRemainingLiters} л · На ${state.webastoMode} (~${rate.toFixed(2)} л/год) вистачить ~${formatHoursShort(webFuelEst.estRemainingHours)}`;
+      } else {
+        webFuelEl.textContent = 'Дизель в баку Вебасти: не задано';
+      }
+
+      const webIdleLabel = document.getElementById('webastoIdleLabel');
+      const webIdleVal = document.getElementById('webastoIdleVal');
+      const webIdleInfo = document.getElementById('webastoIdleInfo');
+      if (webIdleLabel && webIdleVal && webIdleInfo) {
+        if (state.webastoRunning) {
+          webIdleLabel.textContent = 'Таймер простою Вебасти (обігрівач зараз працює)';
+          webIdleVal.textContent = 'ПРАЦЮЄ';
+          const lastStop = state.logs.find(l => l.type === 'webasto_start' && typeof l.idleDurationMs === 'number' && l.idleDurationMs > 0);
+          webIdleInfo.textContent = lastStop
+            ? `Попередній простій перед цим запуском: ${formatDuration(lastStop.idleDurationMs)}`
+            : 'Після вимкнення Вебасти автоматично почнеться відлік часу простою';
+        } else if (state.webastoIdleRunning && state.webastoIdleStartTs) {
+          const idleMs = Math.max(0, now - state.webastoIdleStartTs);
+          webIdleLabel.textContent = 'Вебаста вимкнена (тривалість простою)';
+          webIdleVal.textContent = formatDuration(idleMs);
+          webIdleInfo.textContent = `Вимкнено о ${formatTs(state.webastoIdleStartTs)} · Рахує скільки часу приміщення без обігріву`;
+        } else {
+          webIdleLabel.textContent = 'Таймер простою Вебасти (очікує циклу)';
+          webIdleVal.textContent = '00:00:00';
+          webIdleInfo.textContent = 'Запускається автоматично після натискання «Вимкнення (продувка)»';
+        }
+      }
+
+      const burnStatusEl = document.getElementById('webastoBurnOffStatus');
+      const burnBtnEl = document.getElementById('btnStartBurnOff');
+      if (burnStatusEl && burnBtnEl) {
+        const burn = getBurnOffProgress(now);
+        if (burn.isCurrentlyBurningOff) {
+          if (burn.activeHighMs >= burn.targetMs) {
+            burnStatusEl.innerHTML = `<span style="color:#4ade80; font-weight:700;">✅ Пропалено (${formatDuration(burn.activeHighMs)})</span>`;
+            burnBtnEl.textContent = '✓ Пропалювання завершено';
+          } else {
+            burnStatusEl.innerHTML = `<span style="color:#fbbf24; font-weight:700;">🔥 Пропалювання: ${formatDuration(burn.activeHighMs)} / ${burn.targetMin}:00</span>`;
+            burnBtnEl.textContent = `Залишилось ${formatDuration(burn.activeRemainingMs)}`;
+          }
+        } else if (burn.isDue) {
+          burnStatusEl.innerHTML = `<span style="color:#fbbf24; font-weight:700;">⚠️ Потрібне пропалювання P-05/P-06 (15–20 хв)</span>`;
+          burnBtnEl.textContent = '🔥 Пропалити зараз (P-06)';
+        } else if (burn.lastCompletedTs) {
+          burnStatusEl.textContent = `✅ Пропалено ${formatHoursShort(burn.elapsedSinceBurnMs / 3600000)} тому`;
+          burnBtnEl.textContent = '🔥 Пропалити на P-06 (15–20 хв)';
+        } else {
+          burnStatusEl.textContent = '🔥 Пропалювання (P-05/P-06, 15–20 хв): ще не проводилось';
+          burnBtnEl.textContent = '🔥 Пропалити на P-06 (15–20 хв)';
+        }
+      }
+
+      renderHints(stats);
+      processAlerts(stats, now);
+    }
+
+    function renderMemoTable() {
+      const stats = computeLearnedStats();
+      const tbody = document.getElementById('memoModesTableBody');
+      tbody.innerHTML = WEBASTO_MODES.map(m => {
+        const ms = (stats.modeStats[m.code] && stats.modeStats[m.code].totalMs) || 0;
+        const perLiterHrs = m.normRate > 0 ? (1 / m.normRate).toFixed(1) : '—';
+        const learnedText = ms > 0
+          ? `Накопичено: ${formatDuration(ms)} (~${perLiterHrs} год/1 л за нормою)`
+          : `~${perLiterHrs} год на 1 л (ще немає факту)`;
+        return `
+          <tr>
+            <td><strong>${m.code}</strong></td>
+            <td>${m.boiler}</td>
+            <td>${m.nozzle}</td>
+            <td>${m.normText}</td>
+            <td>${learnedText}</td>
+            <td>${m.current}</td>
+            <td>${m.usage}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('fullMemoText').textContent = FULL_MEMO_TEXT;
+    }
+
+    function renderJournalAndStats() {
+      const now = Date.now();
+      const stats = computeLearnedStats();
+
+      // 1. Зведення витрат за добу / зміну
+      const periodSel = document.getElementById('shiftPeriodSelect');
+      const period = periodSel ? periodSel.value : '24h';
+      const shift = computeShiftSummary(period, now);
+      const shiftWrap = document.getElementById('shiftSummaryMetrics');
+      if (shiftWrap) {
+        shiftWrap.innerHTML = `
+          <div class="pill-stat">
+            <div class="muted small">⚡ Генератор (робота / пуски)</div>
+            <div class="num">${formatHoursShort(shift.genMs / 3600000)}</div>
+            <div class="muted small">Запусків: ${shift.genStarts} · Бензин: ~${shift.genFuelLiters.toFixed(2)} л</div>
+          </div>
+          <div class="pill-stat">
+            <div class="muted small">🔥 Вебаста (обігрів / дизель)</div>
+            <div class="num">${formatHoursShort(shift.webMs / 3600000)}</div>
+            <div class="muted small">Витрата дизелю: ~${shift.webDieselLiters.toFixed(2)} л</div>
+          </div>
+          <div class="pill-stat">
+            <div class="muted small">🔋 Взято Вебастою з EcoFlow</div>
+            <div class="num">${Math.round(shift.webWhFromEf)} Вт·год</div>
+            <div class="muted small">Орієнтовно ${(shift.webWhFromEf / Math.max(100, Number(state.settings.efCapacityWh) || 1024) * 100).toFixed(0)}% ємності станції</div>
+          </div>
+          <div class="pill-stat">
+            <div class="muted small">🛡️ Профілактика сажі (P-05/P-06)</div>
+            <div class="num" style="color:${shift.burnOffDone ? '#4ade80' : '#fbbf24'};">${shift.burnOffDone ? 'Виконано ✓' : 'Не було'}</div>
+            <div class="muted small">${shift.burnOffDone ? 'Камера згоряння пропалена за період' : 'Рекомендовано 15–20 хв на добу'}</div>
+          </div>
+        `;
+      }
+
+      // 2. Мотогодини та регламент обслуговування
+      const mh = computeMotohours(now);
+      const mhWrap = document.getElementById('motohoursCards');
+      if (mhWrap) {
+        const genOilColor = mh.genOilDue ? '#f87171' : (mh.genOilRemainingHours <= 5 ? '#fbbf24' : '#4ade80');
+        const webSrvColor = mh.webServiceDue ? '#f87171' : (mh.webServiceRemainingHours <= 15 ? '#fbbf24' : '#4ade80');
+        mhWrap.innerHTML = `
+          <div class="timer-box" style="margin-bottom:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div class="timer-label">⚡ Генератор — загальні мотогодини</div>
+              <button class="chip-btn" onclick="setManualMotoHours('gen')">✎ Коригувати</button>
+            </div>
+            <div class="timer-val">${mh.genTotalHours.toFixed(1)} год</div>
+            <div class="small" style="color:${genOilColor}; font-weight:700; margin-top:4px;">
+              ${mh.genOilDue
+                ? `⚠️ Потрібна заміна мастила! Напрацьовано ${mh.genSinceOilHours.toFixed(1)} з ${mh.genOilInterval} год`
+                : `🛢 До заміни мастила: ${mh.genOilRemainingHours.toFixed(1)} год (пройдено ${mh.genSinceOilHours.toFixed(1)} / ${mh.genOilInterval} год)`}
+            </div>
+            <div style="margin-top:8px;">
+              <button class="btn btn-ghost" style="min-height:38px; width:100%;" onclick="logGenOilChange()">✓ Відмітити заміну мастила зараз</button>
+            </div>
+          </div>
+
+          <div class="timer-box" style="margin-bottom:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div class="timer-label">🔥 Вебаста — сумарні мотогодини</div>
+              <button class="chip-btn" onclick="setManualMotoHours('webasto')">✎ Коригувати</button>
+            </div>
+            <div class="timer-val amber">${mh.webTotalHours.toFixed(1)} год</div>
+            <div class="small" style="color:${webSrvColor}; font-weight:700; margin-top:4px;">
+              ${mh.webServiceDue
+                ? `⚠️ Час планового ТО / чистки! Напрацьовано ${mh.webSinceServiceHours.toFixed(1)} з ${mh.webServiceInterval} год`
+                : `🔧 До планового ТО/фільтра: ${mh.webServiceRemainingHours.toFixed(1)} год (пройдено ${mh.webSinceServiceHours.toFixed(1)} / ${mh.webServiceInterval} год)`}
+            </div>
+            <div style="margin-top:8px;">
+              <button class="btn btn-ghost" style="min-height:38px; width:100%;" onclick="logWebastoService()">✓ Відмітити ТО / чистку Вебасти</button>
+            </div>
+          </div>
+        `;
+      }
+      const metricsWrap = document.getElementById('learnedMetrics');
+      metricsWrap.innerHTML = `
+        <div class="pill-stat">
+          <div class="muted small">Останній / сер. заряд EcoFlow</div>
+          <div class="num">${stats.lastChargeMs ? formatDuration(stats.lastChargeMs) : '—'}</div>
+          <div class="muted small">Середній (${stats.genRunsCount}): ${stats.avgGenRunMs ? formatDuration(stats.avgGenRunMs) : '—'}</div>
+        </div>
+        <div class="pill-stat">
+          <div class="muted small">Сер. тримає EcoFlow / поріг %</div>
+          <div class="num">${stats.avgEfCycleMs ? formatHoursShort(stats.avgEfCycleMs / 3600000) : '—'}</div>
+          <div class="muted small">Сер. % перед геною: ${typeof stats.avgStartPct === 'number' ? stats.avgStartPct + '%' : '—'}</div>
+        </div>
+        <div class="pill-stat">
+          <div class="muted small">Звичка запуску Гени</div>
+          <div class="num">${stats.genHabit ? (stats.genHabit.confirmed ? stats.genHabit.label : 'Ще мало даних') : '—'}</div>
+          <div class="muted small">${stats.genHabit ? (stats.genHabit.confirmed ? `Повторів: ${stats.genHabit.count} з ${stats.genHabit.total}` : `Поки ${stats.genHabit.count} з ${stats.genHabit.total} (потрібно ≥${state.settings.minRepeats} в один час)`) : 'Ще накопичується'}</div>
+        </div>
+        <div class="pill-stat">
+          <div class="muted small">Звичка запуску Вебасти</div>
+          <div class="num">${stats.webHabit ? (stats.webHabit.confirmed ? stats.webHabit.label : 'Ще мало даних') : '—'}</div>
+          <div class="muted small">${stats.webHabit ? (stats.webHabit.confirmed ? `Повторів: ${stats.webHabit.count} з ${stats.webHabit.total}` : `Поки ${stats.webHabit.count} з ${stats.webHabit.total} (потрібно ≥${state.settings.minRepeats} в один час)`) : 'Ще накопичується'}</div>
+        </div>
+      `;
+
+      const filterCat = (document.getElementById('journalFilterSelect')?.value) || 'all';
+      const searchQ = ((document.getElementById('journalSearchInput')?.value) || '').trim().toLowerCase();
+
+      const filteredLogs = state.logs.filter(item => {
+        if (filterCat === 'gen_ef') {
+          if (!['gen_start', 'gen_stop', 'ef_soc'].includes(item.type)) return false;
+        } else if (filterCat === 'webasto') {
+          if (!['webasto_start', 'webasto_stop', 'webasto_mode'].includes(item.type)) return false;
+        } else if (filterCat === 'fuel_service') {
+          if (!['gen_fuel', 'webasto_fuel', 'gen_service', 'webasto_service'].includes(item.type)) return false;
+        }
+        if (searchQ) {
+          const hay = `${item.title || ''} ${item.detail || ''} ${item.mode || ''} ${formatTs(item.ts)}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('journalBody');
+      if (!state.logs.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="muted">Журнал поки порожній. Запустіть генератор або Вебасту на вкладці «Пульт».</td></tr>';
+        return;
+      }
+      if (!filteredLogs.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="muted">За обраним фільтром або запитом записів не знайдено.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filteredLogs.map(item => `
+        <tr>
+          <td style="white-space:nowrap;">${formatTs(item.ts)}</td>
+          <td><strong>${esc(item.title)}</strong></td>
+          <td>${esc(item.detail || '')}</td>
+          <td><button class="btn btn-ghost btn-danger" style="min-height:34px; padding:4px 8px;" onclick="deleteLog('${esc(item.id)}')">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function deleteLog(id) {
+      state.logs = state.logs.filter(l => l.id !== id);
+      saveState();
+      renderAll();
+      showToast('Запис видалено');
+    }
+
+    function openClearJournalModal() {
+      if (!state.logs.length) {
+        showToast('Журнал уже порожній');
+        return;
+      }
+      const modal = document.getElementById('clearJournalModal');
+      const input = document.getElementById('clearConfirmInput');
+      const btn = document.getElementById('confirmClearBtn');
+      if (input) {
+        input.value = '';
+        setTimeout(() => input.focus(), 50);
+      }
+      if (btn) btn.disabled = true;
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeClearJournalModal() {
+      const modal = document.getElementById('clearJournalModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function validateClearJournalInput() {
+      const input = document.getElementById('clearConfirmInput');
+      const btn = document.getElementById('confirmClearBtn');
+      if (!input || !btn) return;
+      btn.disabled = input.value.trim().toUpperCase() !== 'ОЧИСТИТИ';
+    }
+
+    function clearJournal() {
+      const input = document.getElementById('clearConfirmInput');
+      if (!input || input.value.trim().toUpperCase() !== 'ОЧИСТИТИ') {
+        showToast('Введіть слово ОЧИСТИТИ для підтвердження');
+        return;
+      }
+      exportBackupSilent();
+      state.logs = [];
+      state.lastEfChargeMs = null;
+      state.lastEfStartPercent = null;
+      state.dismissedAlertKeys = {};
+      saveState();
+      closeClearJournalModal();
+      renderAll();
+      showToast('Автобекап збережено · Журнал очищено (мотогодини збережено)');
+    }
+
+    function exportBackupSilent() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `bars-journal-autobackup-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (e) {}
+    }
+
+    function recalculateStats() {
+      renderAll();
+      showToast('Статистику перераховано');
+    }
+
+    function loadSettingsInputs() {
+      document.getElementById('cfgEfCapacityWh').value = state.settings.efCapacityWh ?? 1024;
+      document.getElementById('cfgEfBaseLoadW').value = state.settings.efBaseLoadW ?? 45;
+      document.getElementById('cfgEfLowSocAlert').value = state.settings.efLowSocAlert ?? 20;
+      document.getElementById('cfgMinRepeats').value = state.settings.minRepeats;
+      document.getElementById('cfgLowFuelHours').value = state.settings.lowFuelHours;
+      document.getElementById('cfgDefaultGenRate').value = state.settings.defaultGenRate;
+      document.getElementById('cfgEfRemindHours').value = state.settings.efRemindHours;
+
+      document.getElementById('cfgSoundEnabled').checked = !!state.settings.soundEnabled;
+      document.getElementById('cfgVibrationEnabled').checked = !!state.settings.vibrationEnabled;
+      document.getElementById('cfgBrowserNotifEnabled').checked = !!state.settings.browserNotifEnabled;
+      document.getElementById('cfgAlertRepeatMin').value = state.settings.alertRepeatMin ?? 15;
+      document.getElementById('cfgBurnOffIntervalHours').value = state.settings.burnOffIntervalHours ?? 24;
+      document.getElementById('cfgBurnOffTargetMinutes').value = state.settings.burnOffTargetMinutes ?? 15;
+      document.getElementById('cfgBurnOffRemindEnabled').checked = state.settings.burnOffRemindEnabled !== false;
+      document.getElementById('cfgQuietModeEnabled').checked = !!state.settings.quietModeEnabled;
+      document.getElementById('cfgQuietStartTime').value = state.settings.quietStartTime || '23:00';
+      document.getElementById('cfgQuietEndTime').value = state.settings.quietEndTime || '06:30';
+      document.getElementById('cfgQuietAllowCritical').checked = state.settings.quietAllowCritical !== false;
+      document.getElementById('cfgGenOilIntervalHours').value = state.settings.genOilIntervalHours ?? 35;
+      document.getElementById('cfgWebastoServiceIntervalHours').value = state.settings.webastoServiceIntervalHours ?? 150;
+      document.getElementById('cfgGenTankLiters').value = state.settings.genTankLiters ?? 15;
+      document.getElementById('cfgWebastoTankLiters').value = state.settings.webastoTankLiters ?? 10;
+      document.getElementById('cfgEfChargePowerW').value = state.settings.efChargePowerW ?? 600;
+      document.getElementById('cfgPushWorkerUrl').value = state.settings.pushWorkerUrl || '';
+      document.getElementById('cfgPushToken').value = state.settings.pushToken || '';
+      updateBrowserNotifBadge();
+    }
+
+    function saveSettings() {
+      state.settings.efCapacityWh = Math.max(100, parseInt(document.getElementById('cfgEfCapacityWh').value, 10) || 1024);
+      state.settings.efBaseLoadW = Math.max(0, parseInt(document.getElementById('cfgEfBaseLoadW').value, 10) || 0);
+      state.settings.efLowSocAlert = Math.min(90, Math.max(5, parseInt(document.getElementById('cfgEfLowSocAlert').value, 10) || 20));
+      state.settings.minRepeats = Math.max(1, parseInt(document.getElementById('cfgMinRepeats').value, 10) || 3);
+      state.settings.lowFuelHours = Math.max(0.5, parseFloat(document.getElementById('cfgLowFuelHours').value) || 2.0);
+      state.settings.defaultGenRate = Math.max(0.1, parseFloat(document.getElementById('cfgDefaultGenRate').value) || 0.8);
+      state.settings.efRemindHours = Math.max(0.5, parseFloat(document.getElementById('cfgEfRemindHours').value) || 4.0);
+
+      state.settings.soundEnabled = !!document.getElementById('cfgSoundEnabled').checked;
+      state.settings.vibrationEnabled = !!document.getElementById('cfgVibrationEnabled').checked;
+      state.settings.browserNotifEnabled = !!document.getElementById('cfgBrowserNotifEnabled').checked;
+      state.settings.alertRepeatMin = Math.max(1, parseInt(document.getElementById('cfgAlertRepeatMin').value, 10) || 15);
+      state.settings.burnOffIntervalHours = Math.max(6, parseInt(document.getElementById('cfgBurnOffIntervalHours').value, 10) || 24);
+      state.settings.burnOffTargetMinutes = Math.max(10, parseInt(document.getElementById('cfgBurnOffTargetMinutes').value, 10) || 15);
+      state.settings.burnOffRemindEnabled = !!document.getElementById('cfgBurnOffRemindEnabled').checked;
+      state.settings.quietModeEnabled = !!document.getElementById('cfgQuietModeEnabled').checked;
+      state.settings.quietStartTime = document.getElementById('cfgQuietStartTime').value || '23:00';
+      state.settings.quietEndTime = document.getElementById('cfgQuietEndTime').value || '06:30';
+      state.settings.quietAllowCritical = !!document.getElementById('cfgQuietAllowCritical').checked;
+      state.settings.genOilIntervalHours = Math.max(5, parseInt(document.getElementById('cfgGenOilIntervalHours').value, 10) || 35);
+      state.settings.webastoServiceIntervalHours = Math.max(20, parseInt(document.getElementById('cfgWebastoServiceIntervalHours').value, 10) || 150);
+      state.settings.genTankLiters = Math.max(1, parseFloat(document.getElementById('cfgGenTankLiters').value) || 15);
+      state.settings.webastoTankLiters = Math.max(1, parseFloat(document.getElementById('cfgWebastoTankLiters').value) || 10);
+      state.settings.efChargePowerW = Math.max(100, parseInt(document.getElementById('cfgEfChargePowerW').value, 10) || 600);
+
+      lastNotifiedSignature = '';
+      saveState();
+      renderAll();
+      showToast('Налаштування збережено');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bars-energy-heat-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON бекап завантажено');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !parsed.settings || !Array.isArray(parsed.logs)) {
+            showToast('Це не схоже на резервну копію БАРС (немає settings/logs)');
+            return;
+          }
+          state = mergeState(parsed);
+          saveState();
+          loadSettingsInputs();
+          renderAll();
+          showToast('Базу відновлено з JSON');
+        } catch (err) {
+          showToast('Помилка читання JSON-файлу');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toLocaleTimeString('uk-UA');
+      document.getElementById('liveDate').textContent = now.toLocaleDateString('uk-UA');
+    }
+
+    function renderAll() {
+      renderModeButtons();
+      renderTimersAndStatuses();
+      renderMemoTable();
+      renderJournalAndStats();
+      applyCollapsedCards();
+      updateBrowserNotifBadge();
+    }
+
+    // ===== PUSH-СПОВІЩЕННЯ (Cloudflare Worker) =====
+    const VAPID_PUBLIC_KEY = 'BAW_kVdUSA6fSb1u-XGUm_2jkVQOdS5J5E0XHWzb1o0-K98oz4XzUzZNE_kCwRwU9zR7kamCmrU0xxawmJ5imxM';
+    const pushSeen = {};
+    let pushLastSig = '';
+    let pushLastSyncTs = 0;
+    let pushNextTryTs = 0;
+    let pushSyncTimer = null;
+    let pushBusy = false;
+
+    function pushB64uToUint8(s) {
+      const pad = '='.repeat((4 - (s.length % 4)) % 4);
+      const bin = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function pushNewId() {
+      const a = new Uint8Array(16);
+      crypto.getRandomValues(a);
+      return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function pushConfig() {
+      const s = state.settings;
+      return {
+        url: String(s.pushWorkerUrl || '').trim().replace(/\/+$/, ''),
+        token: String(s.pushToken || ''),
+        id: String(s.pushClientId || '')
+      };
+    }
+
+    function setPushStatus(kind, msg) {
+      const badge = document.getElementById('pushStatusBadge');
+      const txt = document.getElementById('pushStatusText');
+      if (badge) {
+        if (kind === 'ok') { badge.className = 'badge badge-on'; badge.textContent = 'Push: підключено'; }
+        else if (kind === 'err') { badge.className = 'badge badge-alert'; badge.textContent = 'Push: помилка'; }
+        else { badge.className = 'badge badge-off'; badge.textContent = 'Push: вимкнено'; }
+      }
+      if (txt && msg !== undefined) txt.textContent = msg;
+    }
+
+    async function cachePushConfig() {
+      try {
+        const c = await caches.open('bars-config');
+        await c.put('config', new Response(JSON.stringify(pushConfig()), { headers: { 'Content-Type': 'application/json' } }));
+      } catch (e) {}
+    }
+
+    // Некритичні сповіщення, що припадають на «Тишу», переносимо на її кінець
+    function pushAdjustQuiet(ts, critical) {
+      const s = state.settings;
+      if (!s.quietModeEnabled) return ts;
+      if (critical && s.quietAllowCritical) return ts;
+      if (!isQuietHoursActive(ts)) return ts;
+      const parts = String(s.quietEndTime || '06:30').split(':').map(Number);
+      const d = new Date(ts);
+      d.setHours(parts[0] || 0, parts[1] || 0, 0, 0);
+      if (d.getTime() <= ts) d.setDate(d.getDate() + 1);
+      return d.getTime();
+    }
+
+    // Розклад для Worker: що і коли нагадати, якщо застосунок буде закрито
+    function computePushSchedule(now) {
+      const stats = computeLearnedStats();
+      const s = state.settings;
+      const repeatMs = Math.max(1, Number(s.alertRepeatMin) || 15) * 60000;
+      const minRep = s.minRepeats;
+      const lowH = s.lowFuelHours;
+      const out = [];
+      const stamp = new Date(now).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+
+      // 1) Вже спрацьовані: Worker повторює їх, доки ви не відкриєте застосунок
+      const triggered = collectTriggeredAlerts(stats, now);
+      const trigKeys = new Set(triggered.map(a => a.key));
+      Object.keys(pushSeen).forEach(k => { if (!trigKeys.has(k)) delete pushSeen[k]; });
+      triggered.forEach(a => {
+        if (!pushSeen[a.key]) pushSeen[a.key] = now;
+        const dismissedAt = state.dismissedAlertKeys[a.key];
+        let fireAt = (dismissedAt || pushSeen[a.key]) + repeatMs;
+        if (state.snoozeUntilTs && state.snoozeUntilTs > fireAt) fireAt = state.snoozeUntilTs;
+        out.push({
+          key: a.key, title: a.title, text: `${a.text} (дані на ${stamp})`,
+          critical: !!a.critical, fireAt: pushAdjustQuiet(fireAt, !!a.critical), repeatMs
+        });
+      });
+
+      // 2) Прогнозовані (ще не спрацювали)
+      const add = (key, fireAt, title, text, critical) => {
+        if (trigKeys.has(key) || !(fireAt > now)) return;
+        out.push({ key, title, text: `${text} (прогноз на ${stamp})`, critical: !!critical, fireAt: pushAdjustQuiet(fireAt + 45000, !!critical), repeatMs });
+      };
+
+      if (state.genRunning && state.genStartTs && stats.avgGenRunMs && stats.genRunsCount >= minRep) {
+        add('ef_charge_ready', state.genStartTs + stats.avgGenRunMs * 0.9,
+          '⚡ EcoFlow / Генератор: зарядка близька до завершення',
+          `Генератор працює майже стільки ж, як зазвичай (${formatDuration(stats.avgGenRunMs)}). Перевірте заряд та вимикайте гену.`);
+      }
+
+      const efLoad = computeEcoFlowLoadAndSoc(stats, now);
+      const thr = Number(s.efLowSocAlert) || 20;
+      let loadW = efLoad.totalLoadW;
+      if (state.webastoRunning) loadW = efLoad.effectiveBaseW + getWebastoModeInfo(state.webastoMode).watts;
+      if (!state.genRunning && typeof efLoad.estSoc === 'number' && efLoad.estSoc > thr && loadW > 0) {
+        const hrs = (((efLoad.estSoc - thr) / 100) * efLoad.capWh) / loadW;
+        add('ef_low_soc', now + hrs * 3600000,
+          `🔋 EcoFlow: заряд опустився до ~${thr}%`,
+          `За розрахунком заряд EcoFlow досяг порогу ${thr}%. Готуйте генератор!`, true);
+      }
+
+      if (!state.genRunning && state.efTimerRunning && state.efStartTs) {
+        const avgEfH = stats.avgEfCycleMs ? stats.avgEfCycleMs / 3600000 : null;
+        const mult = efLoad.drainMultiplier > 1 ? efLoad.drainMultiplier : 1;
+        const cand = [Number(s.efRemindHours) || 4];
+        if (avgEfH && stats.efCyclesCount >= minRep) cand.push((avgEfH / mult) * 0.85);
+        add('ef_discharge_remind', state.efStartTs + Math.min(...cand) * 3600000,
+          '🔋 EcoFlow: час підзаряду',
+          'Минув типовий час автономної роботи EcoFlow після вимкнення генератора.');
+      }
+
+      const rate = stats.genFuelRate;
+      if (typeof state.genFuelLiters === 'number' && state.genRunning && state.genStartTs && rate > 0) {
+        add('gen_low_fuel', state.genStartTs + (state.genFuelLiters / rate - lowH) * 3600000,
+          '⛽ Пальне генератора: малий залишок',
+          `Пального залишилось менше ніж на ${lowH} год роботи. Час дозаправити!`, true);
+      }
+
+      const wEst = computeLiveWebastoFuelEstimate(now);
+      if (state.webastoRunning && wEst.hasData && wEst.estRemainingHours != null && wEst.estRemainingHours > lowH) {
+        add('webasto_low_fuel', now + (wEst.estRemainingHours - lowH) * 3600000,
+          `🛢 Дизель Вебасти (${state.webastoMode}): малий залишок`,
+          `Дизелю залишилось менше ніж на ${lowH} год роботи.`, true);
+      }
+
+      const burn = getBurnOffProgress(now);
+      if (s.burnOffRemindEnabled !== false && burn.lastCompletedTs && !burn.isCurrentlyBurningOff) {
+        add('webasto_burn_off', burn.lastCompletedTs + burn.intervalHours * 3600000,
+          '🔥 Вебаста: час пропалювання сажі (P-05 / P-06)',
+          'Увімкніть P-05 або P-06 на 15–20 хв, щоб випалити сажу.');
+      }
+
+      const mh = computeMotohours(now);
+      if (state.genRunning && mh.genOilRemainingHours > 0) {
+        add('gen_oil_service', now + mh.genOilRemainingHours * 3600000,
+          '🛢 Генератор: час замінити мастило', 'Досягнуто регламент мотогодин для заміни мастила.');
+      }
+      if (state.webastoRunning && mh.webServiceRemainingHours > 0) {
+        add('webasto_service_due', now + mh.webServiceRemainingHours * 3600000,
+          '🔧 Вебаста: планове ТО / чистка', 'Досягнуто регламент мотогодин для обслуговування.');
+      }
+      return out;
+    }
+
+    async function pushSync(force = false) {
+      const s = state.settings;
+      if (!s.pushEnabled || pushBusy) return false;
+      const cfg = pushConfig();
+      if (!cfg.url || !cfg.token || !cfg.id) return false;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (!sub) { setPushStatus('err', 'Підписку push втрачено — натисніть «Підключити push» знову.'); return false; }
+        const now = Date.now();
+        const alerts = computePushSchedule(now);
+        const sig = alerts.map(a => `${a.key}@${Math.round(a.fireAt / 60000)}`).join('|');
+        if (!force && sig === pushLastSig && now - pushLastSyncTs < 15 * 60000) return true;
+        pushBusy = true;
+        const res = await fetch(cfg.url + '/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Bars-Token': cfg.token },
+          body: JSON.stringify({ id: cfg.id, subscription: sub.toJSON(), alerts })
+        });
+        if (!res.ok) throw new Error(res.status === 401 ? 'невірний токен (HTTP 401)' : 'HTTP ' + res.status);
+        pushLastSig = sig;
+        pushLastSyncTs = now;
+        setPushStatus('ok', `Синхронізовано о ${new Date(now).toLocaleTimeString('uk-UA')} · у розкладі нагадувань: ${alerts.length}`);
+        return true;
+      } catch (e) {
+        pushNextTryTs = Date.now() + 60000;
+        setPushStatus('err', 'Помилка синхронізації: ' + (e && e.message ? e.message : e));
+        return false;
+      } finally {
+        pushBusy = false;
+      }
+    }
+
+    function pushSyncSoon() {
+      if (!state.settings.pushEnabled) return;
+      clearTimeout(pushSyncTimer);
+      pushSyncTimer = setTimeout(() => { pushSync(false); }, 1500);
+    }
+
+    function pushTick() {
+      if (!state.settings.pushEnabled) return;
+      if (Date.now() < pushNextTryTs) return;
+      pushSync(false);
+    }
+
+    async function enablePush() {
+      ensureAudioContext();
+      const url = (document.getElementById('cfgPushWorkerUrl').value || '').trim().replace(/\/+$/, '');
+      const token = (document.getElementById('cfgPushToken').value || '').trim();
+      if (!/^https:\/\/.+/i.test(url) || token.length < 8) {
+        showToast('Вкажіть https-адресу Worker і токен (мін. 8 символів)');
+        return;
+      }
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        showToast('Браузер не підтримує Web Push (на iPhone — лише з іконки на екрані «Додому»)');
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        updateBrowserNotifBadge();
+        if (perm !== 'granted') { showToast('Дозвіл на сповіщення не надано'); return; }
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushB64uToUint8(VAPID_PUBLIC_KEY) });
+        }
+        state.settings.pushWorkerUrl = url;
+        state.settings.pushToken = token;
+        if (!state.settings.pushClientId) state.settings.pushClientId = pushNewId();
+        state.settings.pushEnabled = true;
+        saveState();
+        await cachePushConfig();
+        pushLastSig = '';
+        pushNextTryTs = 0;
+        const ok = await pushSync(true);
+        showToast(ok ? 'Push підключено · натисніть «Тест push»' : 'Не вдалося зв’язатися з Worker — перевірте адресу й токен');
+      } catch (e) {
+        setPushStatus('err', 'Помилка підписки: ' + (e && e.message ? e.message : e));
+        showToast('Помилка push: ' + (e && e.message ? e.message : e));
+      }
+    }
+
+    async function testPush() {
+      const cfg = pushConfig();
+      if (!state.settings.pushEnabled || !cfg.url) { showToast('Спершу підключіть push'); return; }
+      try {
+        await pushSync(true);
+        const res = await fetch(cfg.url + '/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Bars-Token': cfg.token },
+          body: JSON.stringify({ id: cfg.id })
+        });
+        const j = await res.json().catch(() => ({}));
+        if (j.ok) showToast('Тест надіслано. Згорніть застосунок — сповіщення з’явиться за кілька секунд');
+        else showToast(`Тест не вдався (HTTP ${res.status}${j.status ? ', push-сервіс: ' + j.status : ''})`);
+      } catch (e) {
+        showToast('Немає зв’язку з Worker: ' + (e && e.message ? e.message : e));
+      }
+    }
+
+    async function disablePush() {
+      const cfg = pushConfig();
+      try {
+        if (cfg.url && cfg.token && cfg.id) {
+          await fetch(cfg.url + '/unsubscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Bars-Token': cfg.token },
+            body: JSON.stringify({ id: cfg.id })
+          }).catch(() => {});
+        }
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) await sub.unsubscribe();
+        }
+      } catch (e) {}
+      state.settings.pushEnabled = false;
+      saveState();
+      setPushStatus('off', 'Push вимкнено.');
+      showToast('Push вимкнено');
+    }
+
+    // PWA: Service Worker (офлайн + сповіщення) та постійне сховище
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+
+    // Розблокування аудіо після першого дотику (браузери блокують звук без жесту користувача)
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => {
+      document.addEventListener(ev, () => ensureAudioContext(), { passive: true });
+    });
+
+    // Повернулися у вкладку/застосунок — одразу оновити таймери та перевірити нагадування
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        ensureAudioContext();
+        renderTimersAndStatuses();
+      } else {
+        pushSync(true);
+      }
+    });
+
+    loadSettingsInputs();
+    updateClock();
+    renderAll();
+    setInterval(updateClock, 1000);
+    setInterval(renderTimersAndStatuses, 1000);
+
+    // Push: відновити стан і синхронізувати розклад із Worker
+    setInterval(pushTick, 5000);
+    if (state.settings.pushEnabled) {
+      setPushStatus('ok', 'Push увімкнено, перевіряю зв’язок із Worker…');
+      cachePushConfig();
+      setTimeout(() => { pushSync(true); }, 2500);
+    }
+  </script>
+</body>
+</html>
