@@ -803,6 +803,18 @@
               <div class="muted small" id="efChargeSubInfo">Запускається разом із генератором та фіксує тривалість зарядки</div>
             </div>
 
+            <div class="timer-box" style="border-color: rgba(34,211,238,0.4);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div class="timer-label" style="margin-bottom:0;">🔋 Залишок EcoFlow (оцінка, наживо)</div>
+                <span class="small" id="efSocTrend" style="color:#cbd5e1;">—</span>
+              </div>
+              <div class="timer-val" id="efSocBig" style="font-size:2.1rem;">—</div>
+              <div style="height:10px; border-radius:999px; background:rgba(148,163,184,0.2); overflow:hidden; margin-top:6px;">
+                <div id="efSocBar" style="height:100%; width:0%; background:var(--cyan); transition:width 0.8s ease;"></div>
+              </div>
+              <div class="muted small" style="margin-top:6px;" id="efSocNote">Вкажіть % EcoFlow нижче або вимкніть генератор, щоб побачити оцінку.</div>
+            </div>
+
             <div class="timer-box">
               <div class="timer-label" id="efTimerLabel">Таймер EcoFlow (після вимкнення генератора)</div>
               <div class="timer-val purple" id="efTimerVal">00:00:00</div>
@@ -1904,7 +1916,9 @@
         ? state.lastEfChargeStartPercent
         : (lastStartLog && typeof lastStartLog.efPercentBeforeStart === 'number'
             ? lastStartLog.efPercentBeforeStart
-            : state.lastEfStartPercent);
+            : (typeof state.lastEfStartPercent === 'number'
+                ? state.lastEfStartPercent
+                : (typeof stats.avgStartPct === 'number' ? stats.avgStartPct : null)));
 
       const capWh = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
       const chargeW = Math.max(100, Number(state.settings.efChargePowerW) || 600);
@@ -3515,6 +3529,44 @@
             efLoadDetail.textContent = `Фон ${efLoad.effectiveBaseW} Вт${webPart}. Введіть поточний % EcoFlow нижче, щоб бачити залишок у % і годинах.`;
           }
         }
+      }
+
+      const socBigEl = document.getElementById('efSocBig');
+      const socBarEl = document.getElementById('efSocBar');
+      const socTrendEl = document.getElementById('efSocTrend');
+      const socNoteEl = document.getElementById('efSocNote');
+      if (socBigEl && socBarEl && socTrendEl && socNoteEl) {
+        let socVal = null;
+        let trend = '—';
+        let note = '';
+        if (state.genRunning) {
+          const ce = computeEcoFlowChargeEta(stats, now);
+          if (ce) {
+            socVal = ce.estCurPct;
+            trend = `⬆ заряджається ~${((ce.netChargeW / efLoad.capWh) * 100).toFixed(1)}%/год`;
+            note = `Старт з ${ce.startPct}% · до 100% ~${formatHoursShort(ce.etaTo100Hours)}`;
+          } else {
+            note = 'Введіть % EcoFlow на старті, щоб бачити зарядку у відсотках.';
+          }
+        } else if (typeof efLoad.estSoc === 'number') {
+          socVal = efLoad.estSoc;
+          trend = `⬇ −${efLoad.drainPctPerHour.toFixed(1)}%/год`;
+          note = `Навантаження ${efLoad.totalLoadW} Вт · вистачить ~${formatHoursShort(efLoad.remainingHours)}`;
+        } else {
+          note = 'Вкажіть поточний % EcoFlow нижче — далі він рахуватиметься сам.';
+        }
+        if (socVal === null) {
+          socBigEl.textContent = '—';
+          socBarEl.style.width = '0%';
+        } else {
+          const lowSoc = socVal <= (Number(state.settings.efLowSocAlert) || 20);
+          socBigEl.textContent = `~${socVal.toFixed(1)}%`;
+          socBigEl.style.color = lowSoc ? '#fbbf24' : (state.genRunning ? '#4ade80' : '#22d3ee');
+          socBarEl.style.width = Math.max(0, Math.min(100, socVal)).toFixed(1) + '%';
+          socBarEl.style.background = lowSoc ? '#f59e0b' : (state.genRunning ? '#22c55e' : '#22d3ee');
+        }
+        socTrendEl.textContent = trend;
+        socNoteEl.textContent = note;
       }
 
       const efPctStatusEl = document.getElementById('efPercentStatus');
