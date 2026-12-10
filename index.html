@@ -1387,6 +1387,7 @@
         efCalibK: 1,
         efCalibN: 0,
         efRefIsMeasured: false,
+        chargeStartMeasured: false,
         efTimerRunning: false,
         efStartTs: null,
         efLastGenStopTs: null,
@@ -1839,6 +1840,7 @@
         if (sinceStartMs < 120000 && lastLog && lastLog.type === 'gen_start') {
           // Одразу після запуску: це уточнення стартового %
           state.lastEfChargeStartPercent = pct;
+          state.chargeStartMeasured = true;
           state.efChargeAnchor = null;
           if (pct <= 65) {
             state.lastEfStartPercent = pct;
@@ -1887,6 +1889,7 @@
         state.lastEfChargeStartPercent = null;
       }
       state.efChargeAnchor = null;
+      state.chargeStartMeasured = typedPct !== null;
       state.efReferenceSoc = null;
       state.efReferenceTs = null;
       state.efRefIsMeasured = false;
@@ -1979,6 +1982,7 @@
       // Якщо перед вимкненням введено реальний %, беремо його і калібруємо потужність заряду
       let endMeasured = false;
       let chargeCalibNote = '';
+      let chargePctPerH = null;
       const typedEnd = readEfPercentInput();
       if (typedEnd !== null) {
         const hrsFromAnchor = anchorStop ? (now - anchorStop.ts) / 3600000 : 0;
@@ -1991,6 +1995,10 @@
           chargeCalibNote = ` Калібрування зарядки: реально ~${Math.round(sampleChargeW)} Вт, потужність заряду в налаштуваннях ${oldW} → ${newW} Вт.`;
           const cfgEl = document.getElementById('cfgEfChargePowerW');
           if (cfgEl) cfgEl.value = newW;
+        }
+        const anchorMeasured = !!(state.efChargeAnchor && typeof state.efChargeAnchor.pct === 'number' && state.efChargeAnchor.ts >= state.genStartTs) || !!state.chargeStartMeasured;
+        if (anchorMeasured && anchorStop && hrsFromAnchor >= 0.25 && typedEnd > anchorStop.pct) {
+          chargePctPerH = +(((typedEnd - anchorStop.pct) / hrsFromAnchor)).toFixed(1);
         }
         endSocExact = typedEnd;
         endSocRound = typedEnd;
@@ -2029,6 +2037,8 @@
         chargeDurationMs: runMs,
         efPercentBeforeStart: typeof startPct === 'number' ? startPct : null,
         efPercentAtStop: typeof endSocRound === 'number' ? endSocRound : null,
+        efEndMeasured: endMeasured,
+        chargePctPerH,
         startHour: new Date(now - runMs).getHours()
       });
       saveState();
@@ -2227,10 +2237,12 @@
       };
       const genStartMins = state.logs
         .filter(l => l.type === 'gen_start')
+        .slice(0, 30)
         .map(toMinutesOfDay)
         .filter(v => typeof v === 'number');
       const webStartMins = state.logs
         .filter(l => l.type === 'webasto_start')
+        .slice(0, 30)
         .map(toMinutesOfDay)
         .filter(v => typeof v === 'number');
 
@@ -2269,6 +2281,49 @@
         };
       };
 
+      // Звичка за 3-годинним вікном: працює і при нерегулярних запусках
+      const bestWindow = (arr) => {
+        if (!arr.length) return null;
+        const LEN = 180;
+        const norm = m => ((Number(m) % 1440) + 1440) % 1440;
+        const fmt = m => { const x = norm(m); return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+        let bestStart = 0, bestC = -1;
+        for (let st = 0; st < 1440; st += 30) {
+          let c = 0;
+          arr.forEach(m => { if (((norm(m) - st + 1440) % 1440) < LEN) c++; });
+          if (c > bestC) { bestC = c; bestStart = st; }
+        }
+        let minOff = LEN;
+        arr.forEach(m => { const off = (norm(m) - bestStart + 1440) % 1440; if (off < LEN && off < minOff) minOff = off; });
+        const start = norm(bestStart + Math.floor(minOff / 30) * 30);
+        const minRepeatsNeeded = state.settings.minRepeats || 3;
+        return {
+          startMin: start,
+          lenMin: LEN,
+          hour: Math.floor(start / 60),
+          label: `${fmt(start)}–${fmt(start + LEN)}`,
+          count: bestC,
+          total: arr.length,
+          confirmed: bestC >= minRepeatsNeeded && bestC / arr.length >= 0.4
+        };
+      };
+
+      // Навчання за відсотками (лише з реальних значень, які вводив користувач)
+      const minRepPct = state.settings.minRepeats || 3;
+      const avgOf = a => a.reduce((x, y) => x + y, 0) / a.length;
+      const startPcts = state.logs
+        .filter(l => l.type === 'gen_start' && typeof l.efPercentBeforeStart === 'number' && l.efPercentBeforeStart <= 65)
+        .slice(0, 10).map(l => l.efPercentBeforeStart);
+      const typicalStartPct = startPcts.length >= minRepPct ? Math.round(avgOf(startPcts)) : null;
+      const stopPcts = genRuns
+        .filter(l => l.efEndMeasured && typeof l.efPercentAtStop === 'number')
+        .slice(0, 10).map(l => l.efPercentAtStop);
+      const typicalStopPct = stopPcts.length >= minRepPct ? Math.round(avgOf(stopPcts)) : null;
+      const chargeRates = genRuns
+        .filter(l => typeof l.chargePctPerH === 'number' && l.chargePctPerH > 0)
+        .slice(0, 5).map(l => l.chargePctPerH);
+      const avgChargePctPerH = chargeRates.length ? +avgOf(chargeRates).toFixed(1) : null;
+
       const modeStats = {};
       WEBASTO_MODES.forEach(m => {
         modeStats[m.code] = { totalMs: 0, count: 0 };
@@ -2299,8 +2354,11 @@
         lastEndPct,
         socCount: socEntries.length,
         genFuelRate: state.settings.defaultGenRate,
-        genHabit: commonSlot(genStartMins),
-        webHabit: commonSlot(webStartMins),
+        genHabit: bestWindow(genStartMins),
+        webHabit: bestWindow(webStartMins),
+        typicalStartPct,
+        typicalStopPct,
+        avgChargePctPerH,
         modeStats
       };
     }
@@ -2551,6 +2609,7 @@
 
       // Змінюємо лише поточний цикл зарядки (не чіпаємо state.genStartTs та історичні звички)
       state.lastEfChargeStartPercent = newStartPct;
+      state.chargeStartMeasured = true;
       state.efChargeAnchor = null;
 
       if (state.logs.length && state.logs[0].type === 'gen_start') {
@@ -3075,10 +3134,20 @@
       const minRep = state.settings.minRepeats;
       const rate = getCurrentWebastoFuelRate();
 
-      // 1. Нагадування по EcoFlow під час зарядки від генератора
+      // 1. Нагадування по EcoFlow під час зарядки від генератора (за відсотками, а якщо даних мало — за часом)
       if (state.genRunning && state.genStartTs) {
         const curGenMs = now - state.genStartTs;
-        if (stats.avgGenRunMs && stats.genRunsCount >= minRep && curGenMs >= stats.avgGenRunMs * 0.9) {
+        const ceNow = computeEcoFlowChargeEta(stats, now);
+        if (stats.typicalStopPct !== null && ceNow) {
+          if (ceNow.estCurPct >= stats.typicalStopPct - 2) {
+            alerts.push({
+              key: 'ef_charge_ready',
+              tone: 'gen',
+              title: '⚡ EcoFlow / Генератор: зарядка близька до завершення',
+              text: `Орієнтовний заряд EcoFlow ~${Math.round(ceNow.estCurPct)}%. Зазвичай ви вимикаєте гену близько ${stats.typicalStopPct}%. Перевірте заряд та вимикайте гену.`
+            });
+          }
+        } else if (stats.avgGenRunMs && stats.genRunsCount >= minRep && curGenMs >= stats.avgGenRunMs * 0.9) {
           alerts.push({
             key: 'ef_charge_ready',
             tone: 'gen',
@@ -3106,28 +3175,38 @@
       if (!state.genRunning && state.efTimerRunning && state.efStartTs) {
         const efMs = now - state.efStartTs;
         const efHours = efMs / 3600000;
-        const avgEfH = stats.avgEfCycleMs ? stats.avgEfCycleMs / 3600000 : null;
-        // Коригуємо очікуваний час роботи EcoFlow на коефіцієнт прискореного розряду від Вебасти
-        const adjustedAvgEfH = avgEfH && efLoad.drainMultiplier > 1 ? (avgEfH / efLoad.drainMultiplier) : avgEfH;
-        const avgPctNote = typeof stats.avgStartPct === 'number' ? ` Зазвичай стартуєте гену при ~${stats.avgStartPct}%.` : '';
         const webBoostNote = state.webastoRunning
           ? ` Увімкнена Вебаста (${state.webastoMode}, +${efLoad.webastoW} Вт) прискорює розряд у ${efLoad.drainMultiplier.toFixed(1)}×.`
           : '';
-
-        if (adjustedAvgEfH && stats.efCyclesCount >= minRep && efHours >= adjustedAvgEfH * 0.85) {
-          alerts.push({
-            key: 'ef_discharge_remind',
-            tone: 'ef',
-            title: '🔋 EcoFlow: наближається час підзаряду',
-            text: `Таймер EcoFlow ${formatDuration(efMs)} (скоригований ресурс — ${formatHoursShort(adjustedAvgEfH)}).${webBoostNote}${avgPctNote}`
-          });
-        } else if (efHours >= state.settings.efRemindHours) {
-          alerts.push({
-            key: 'ef_discharge_remind',
-            tone: 'ef',
-            title: '🔋 EcoFlow: досягнуто порогу нагадування',
-            text: `Від вимкнення генератора минуло ${formatDuration(efMs)} (поріг ${state.settings.efRemindHours} год).${webBoostNote}${avgPctNote}`
-          });
+        if (stats.typicalStartPct !== null && typeof efLoad.estSoc === 'number') {
+          // Навчання за відсотками: не залежить від часу доби і від того, з якого % стартував цикл
+          if (efLoad.estSoc <= stats.typicalStartPct + 5) {
+            alerts.push({
+              key: 'ef_discharge_remind',
+              tone: 'ef',
+              title: '🔋 EcoFlow: наближається час підзаряду',
+              text: `Орієнтовний заряд ~${Math.round(efLoad.estSoc)}%. Зазвичай ви запускаєте гену при ~${stats.typicalStartPct}%.${webBoostNote}`
+            });
+          }
+        } else {
+          const avgEfH = stats.avgEfCycleMs ? stats.avgEfCycleMs / 3600000 : null;
+          const adjustedAvgEfH = avgEfH && efLoad.drainMultiplier > 1 ? (avgEfH / efLoad.drainMultiplier) : avgEfH;
+          const avgPctNote = typeof stats.avgStartPct === 'number' ? ` Зазвичай стартуєте гену при ~${stats.avgStartPct}%.` : '';
+          if (adjustedAvgEfH && stats.efCyclesCount >= minRep && efHours >= adjustedAvgEfH * 0.85) {
+            alerts.push({
+              key: 'ef_discharge_remind',
+              tone: 'ef',
+              title: '🔋 EcoFlow: наближається час підзаряду',
+              text: `Таймер EcoFlow ${formatDuration(efMs)} (скоригований ресурс — ${formatHoursShort(adjustedAvgEfH)}).${webBoostNote}${avgPctNote}`
+            });
+          } else if (efHours >= state.settings.efRemindHours) {
+            alerts.push({
+              key: 'ef_discharge_remind',
+              tone: 'ef',
+              title: '🔋 EcoFlow: досягнуто порогу нагадування',
+              text: `Від вимкнення генератора минуло ${formatDuration(efMs)} (поріг ${state.settings.efRemindHours} год).${webBoostNote}${avgPctNote}`
+            });
+          }
         }
       }
 
@@ -3317,6 +3396,13 @@
       }
     }
 
+    function inHabitWindow(habit, now) {
+      const d = new Date(now);
+      const m = d.getHours() * 60 + d.getMinutes();
+      const off = (((m - (habit.startMin - 30)) % 1440) + 1440) % 1440;
+      return off < habit.lenMin + 30;
+    }
+
     function renderHints(stats) {
       const list = document.getElementById('smartHints');
       const now = Date.now();
@@ -3375,10 +3461,10 @@
             meta: `Сумарне навантаження на EcoFlow: ${efLoad.totalLoadW} Вт (~${efLoad.drainPctPerHour.toFixed(1)}%/год)`
           });
         }
-      } else if (stats.genHabit && stats.genHabit.confirmed && Math.abs(stats.genHabit.hour - curHour) <= 1) {
+      } else if (stats.genHabit && stats.genHabit.confirmed && inHabitWindow(stats.genHabit, now)) {
         hints.push({
           cls: 'action',
-          text: `Зазвичай близько ${stats.genHabit.label} ви запускаєте генератор для підзаряду (повторено ${stats.genHabit.count} з ${stats.genHabit.total} разів).`,
+          text: `Зазвичай у проміжку ${stats.genHabit.label} ви запускаєте генератор для підзаряду (${stats.genHabit.count} з ${stats.genHabit.total} запусків).`,
           meta: 'Часовий паттерн генератора'
         });
       }
@@ -3424,10 +3510,10 @@
             });
           }
         }
-        if (stats.webHabit && stats.webHabit.confirmed && Math.abs(stats.webHabit.hour - curHour) <= 1) {
+        if (stats.webHabit && stats.webHabit.confirmed && inHabitWindow(stats.webHabit, now)) {
           hints.push({
             cls: 'action',
-            text: `Зазвичай близько ${stats.webHabit.label} ви запускаєте Вебасту (${stats.webHabit.count} з ${stats.webHabit.total} разів).`,
+            text: `Зазвичай у проміжку ${stats.webHabit.label} ви запускаєте Вебасту (${stats.webHabit.count} з ${stats.webHabit.total} запусків).`,
             meta: 'Часовий паттерн Вебасти'
           });
         }
@@ -3841,6 +3927,11 @@
           </div>
         `;
       }
+      const efCapStat = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
+      const baseWStat = Math.max(0, Number(state.settings.efBaseLoadW) || 0);
+      const kStat = Math.max(0.3, Math.min(3, Number(state.efCalibK) || 1));
+      const drainFor = w => (((baseWStat + w) * kStat) / efCapStat * 100).toFixed(1);
+      const chargeNetPct = ((Math.max(100, Number(state.settings.efChargePowerW) || 600) / efCapStat) * 100).toFixed(1);
       const metricsWrap = document.getElementById('learnedMetrics');
       metricsWrap.innerHTML = `
         <div class="pill-stat">
@@ -3856,12 +3947,22 @@
         <div class="pill-stat">
           <div class="muted small">Звичка запуску Гени</div>
           <div class="num">${stats.genHabit ? (stats.genHabit.confirmed ? stats.genHabit.label : 'Ще мало даних') : '—'}</div>
-          <div class="muted small">${stats.genHabit ? (stats.genHabit.confirmed ? `Повторів: ${stats.genHabit.count} з ${stats.genHabit.total}` : `Поки ${stats.genHabit.count} з ${stats.genHabit.total} (потрібно ≥${state.settings.minRepeats} в один час)`) : 'Ще накопичується'}</div>
+          <div class="muted small">${stats.genHabit ? (stats.genHabit.confirmed ? `Запусків у цьому вікні: ${stats.genHabit.count} з ${stats.genHabit.total}` : `У найщільнішому 3-год вікні (${stats.genHabit.label}): ${stats.genHabit.count} з ${stats.genHabit.total}. Потрібно ≥${state.settings.minRepeats} і ≥40%`) : 'Ще накопичується'}</div>
         </div>
         <div class="pill-stat">
           <div class="muted small">Звичка запуску Вебасти</div>
           <div class="num">${stats.webHabit ? (stats.webHabit.confirmed ? stats.webHabit.label : 'Ще мало даних') : '—'}</div>
-          <div class="muted small">${stats.webHabit ? (stats.webHabit.confirmed ? `Повторів: ${stats.webHabit.count} з ${stats.webHabit.total}` : `Поки ${stats.webHabit.count} з ${stats.webHabit.total} (потрібно ≥${state.settings.minRepeats} в один час)`) : 'Ще накопичується'}</div>
+          <div class="muted small">${stats.webHabit ? (stats.webHabit.confirmed ? `Запусків у цьому вікні: ${stats.webHabit.count} з ${stats.webHabit.total}` : `У найщільнішому 3-год вікні (${stats.webHabit.label}): ${stats.webHabit.count} з ${stats.webHabit.total}. Потрібно ≥${state.settings.minRepeats} і ≥40%`) : 'Ще накопичується'}</div>
+        </div>
+        <div class="pill-stat">
+          <div class="muted small">⚡ Зарядка від гени (% на годину)</div>
+          <div class="num">${stats.avgChargePctPerH !== null ? '+' + stats.avgChargePctPerH + '%/год' : '~+' + chargeNetPct + '%/год'}</div>
+          <div class="muted small">${stats.avgChargePctPerH !== null ? 'Виміряно за вашими вводами %' : 'За налаштуванням потужності (введіть % перед вимкненням гени, щоб виміряти)'}${stats.typicalStopPct !== null ? ` · зазвичай вимикаєте при ~${stats.typicalStopPct}%` : ''}</div>
+        </div>
+        <div class="pill-stat">
+          <div class="muted small">🔋 Розряд EcoFlow (% на годину)</div>
+          <div class="num">−${drainFor(0)}%/год</div>
+          <div class="muted small">З Вебастою: P-02 −${drainFor(18)} · P-04 −${drainFor(31)} · P-06 −${drainFor(46)}${(state.efCalibN || 0) > 0 ? ` · калібр. ×${kStat.toFixed(2)}` : ''}${stats.typicalStartPct !== null ? ` · зазвичай гену запускаєте при ~${stats.typicalStartPct}%` : ''}</div>
         </div>
       `;
 
@@ -4178,7 +4279,16 @@
         out.push({ key, title, text: `${text} (прогноз на ${stamp})`, critical: !!critical, fireAt: pushAdjustQuiet(fireAt + 45000, !!critical), repeatMs });
       };
 
-      if (state.genRunning && state.genStartTs && stats.avgGenRunMs && stats.genRunsCount >= minRep) {
+      const ceP = state.genRunning ? computeEcoFlowChargeEta(stats, now) : null;
+      const efCapP = Math.max(100, Number(s.efCapacityWh) || 1024);
+      if (ceP && stats.typicalStopPct !== null) {
+        const tgtStop = stats.typicalStopPct - 2;
+        if (ceP.estCurPct < tgtStop) {
+          add('ef_charge_ready', now + ((((tgtStop - ceP.estCurPct) / 100) * efCapP) / ceP.netChargeW) * 3600000,
+            '⚡ EcoFlow / Генератор: зарядка близька до завершення',
+            `Орієнтовно EcoFlow досяг ~${stats.typicalStopPct}% — зазвичай ви вимикаєте гену на цьому рівні.`);
+        }
+      } else if (state.genRunning && state.genStartTs && stats.avgGenRunMs && stats.genRunsCount >= minRep) {
         add('ef_charge_ready', state.genStartTs + stats.avgGenRunMs * 0.9,
           '⚡ EcoFlow / Генератор: зарядка близька до завершення',
           `Генератор працює майже стільки ж, як зазвичай (${formatDuration(stats.avgGenRunMs)}). Перевірте заряд та вимикайте гену.`);
@@ -4195,7 +4305,14 @@
           `За розрахунком заряд EcoFlow досяг порогу ${thr}%. Готуйте генератор!`, true);
       }
 
-      if (!state.genRunning && state.efTimerRunning && state.efStartTs) {
+      if (!state.genRunning && state.efTimerRunning && state.efStartTs && stats.typicalStartPct !== null && typeof efLoad.estSoc === 'number' && loadW > 0) {
+        const tgtStart = stats.typicalStartPct + 5;
+        if (efLoad.estSoc > tgtStart) {
+          add('ef_discharge_remind', now + ((((efLoad.estSoc - tgtStart) / 100) * efLoad.capWh) / loadW) * 3600000,
+            '🔋 EcoFlow: час підзаряду',
+            `Орієнтовно заряд опустився до ~${tgtStart}% — зазвичай ви запускаєте гену близько ${stats.typicalStartPct}%.`);
+        }
+      } else if (!state.genRunning && state.efTimerRunning && state.efStartTs) {
         const avgEfH = stats.avgEfCycleMs ? stats.avgEfCycleMs / 3600000 : null;
         const mult = efLoad.drainMultiplier > 1 ? efLoad.drainMultiplier : 1;
         const cand = [Number(s.efRemindHours) || 4];
@@ -4332,7 +4449,7 @@
           body: JSON.stringify({ id: cfg.id })
         });
         const j = await res.json().catch(() => ({}));
-        if (j.ok) showToast('Тест надіслано. Згорніть застосунок — сповіщення з’явиться за кілька секунд');
+        if (j.ok) showToast(`Тест надіслано${j.encrypted ? ' (зашифровано)' : ''}. Згорніть застосунок — сповіщення з’явиться за кілька секунд`);
         else showToast(`Тест не вдався (HTTP ${res.status}${j.status ? ', push-сервіс: ' + j.status : ''})`);
       } catch (e) {
         showToast('Немає зв’язку з Worker: ' + (e && e.message ? e.message : e));
@@ -4369,6 +4486,18 @@
     }
     if (navigator.storage && navigator.storage.persist) {
       navigator.storage.persist().catch(() => {});
+    }
+
+    // Діагностика push: Service Worker повідомляє, що push дійшов (навіть якщо застосунок відкритий)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', ev => {
+        const d = ev.data || {};
+        if (d.type === 'push') {
+          showToast(d.visible
+            ? `📡 Push отримано (${d.count}). Застосунок відкритий, тому банер не показано — згорніть його`
+            : `📡 Push отримано (${d.count})`);
+        }
+      });
     }
 
     // Розблокування аудіо після першого дотику (браузери блокують звук без жесту користувача)
