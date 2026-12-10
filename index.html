@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="БАРС" />
+  <meta name="apple-mobile-web-app-title" content="БЕТА" />
   <title>БАРС · Інтелектуальний нагадувач (Генератор · EcoFlow · Вебаста)</title>
   <style>
     :root {
@@ -641,7 +641,7 @@
       backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
       gap: 4px;
     }
@@ -732,12 +732,58 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    .brand-title small { font-size: 0.74em; letter-spacing: 0.3px; }
+
+    .ver-chip {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--cyan);
+      border-radius: 8px;
+      padding: 1px 7px;
+      margin-left: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-shadow: none;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    .ver-chip small { font-size: 0.82em; color: var(--muted); font-weight: 600; }
+
+    details.help-sec {
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    details.help-sec summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: #c084fc;
+      list-style: none;
+    }
+
+    details.help-sec[open] summary { margin-bottom: 8px; }
+
+    details.help-sec ol, details.help-sec ul {
+      margin: 6px 0 6px 18px;
+      padding: 0;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+    }
+
+    details.help-sec li { margin: 5px 0; }
+    details.help-sec .help-note { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+    details.help-sec h4 { margin: 10px 0 4px; font-size: 0.86rem; color: var(--cyan); }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-title">БАРС · ЕНЕРГО- І ТЕПЛО-АСИСТЕНТ</div>
+      <div class="brand-title"><span class="sc">Б<small>АРС</small></span> · <span class="sc">Е<small>НЕРГО-</small></span> <span class="sc">І</span> <span class="sc">Т<small>ЕПЛО-</small>А<small>СИСТЕНТ</small></span> <button class="ver-chip" id="appVerChip" onclick="openChangelog()" aria-label="Що нового"></button></div>
       <div class="brand-sub">Офлайн нагадувач · Звук і сповіщення · Пам'ятка Вебаста</div>
     </div>
     <div class="clock-pill">
@@ -1262,9 +1308,25 @@
             <label class="muted small">Потужність заряду EcoFlow від генератора (Вт, напр. 500–800)</label>
             <input type="number" id="cfgEfChargePowerW" min="100" max="3600" step="25" style="width:100%; margin-top:4px;" />
           </div>
+          <div>
+            <label class="muted small">Після якого % EcoFlow починає заряджатися повільніше (зазвичай 80–90)</label>
+            <input type="number" id="cfgEfChargeKnee" min="50" max="98" step="1" style="width:100%; margin-top:4px;" />
+          </div>
         </div>
         <div class="inline-form" style="margin-top:12px;">
           <button class="btn btn-cyan" onclick="saveSettings()">💾 Зберегти налаштування</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📲 Поділитися програмою</h2>
+        </div>
+        <p class="muted small">Вкажіть адресу сайту, де розміщена програма (наприклад, https://логін.github.io/назва/). Кнопка «Поділитися» відправить цю адресу разом із короткою інструкцією встановлення.</p>
+        <input type="url" id="cfgShareUrl" placeholder="https://логін.github.io/назва/" autocomplete="off" style="width:100%;" />
+        <div class="inline-form" style="margin-top:12px;">
+          <button class="btn btn-ghost" onclick="saveShareUrl()">💾 Зберегти адресу</button>
+          <button class="btn btn-cyan" onclick="shareApp()">📤 Поділитися програмою</button>
         </div>
       </div>
 
@@ -1307,7 +1369,155 @@
       </div>
     </section>
 
+    <!-- ВКЛАДКА 5: ДОВІДКА -->
+    <section id="tab-help" class="tab-panel">
+      <div class="card neon-purple">
+        <div class="card-header">
+          <h2 class="card-title">ℹ️ Про програму</h2>
+          <div class="card-header-right">
+            <button class="chip-btn" onclick="openChangelog()">🆕 Що нового</button>
+          </div>
+        </div>
+        <div class="small" id="appVersionAbout" style="color:#e2e8f0; font-weight:700;"></div>
+        <p class="muted small" style="margin-top:8px;">Нагадувач для генератора, EcoFlow та Вебасти: рахує час роботи, оцінює % заряду станції, пальне й мотогодини та нагадує про важливе. Працює офлайн; усі дані зберігаються лише у вашому телефоні.</p>
+        <div class="inline-form">
+          <button class="btn btn-cyan" onclick="shareApp()">📤 Поділитися програмою</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📖 Інструкція покроково</h2>
+        </div>
+
+        <details class="help-sec" open>
+          <summary>1. 📲 Встановлення</summary>
+          <h4>Android (Chrome)</h4>
+          <ol>
+            <li>Відкрийте адресу програми в браузері <b>Chrome</b>.</li>
+            <li>Меню <b>⋮</b> → <b>«Встановити застосунок»</b> (або «Додати на головний екран»).</li>
+            <li>Підтвердіть. На екрані з'явиться іконка <b>БЕТА</b> — далі відкривайте програму з неї.</li>
+          </ol>
+          <h4>iPhone (Safari)</h4>
+          <ol>
+            <li>Відкрийте адресу в <b>Safari</b>.</li>
+            <li>«Поділитися» → <b>«На екран “Додому”»</b>.</li>
+          </ol>
+          <div class="help-note">Сповіщення на iPhone працюють лише з іконки на головному екрані.</div>
+        </details>
+
+        <details class="help-sec">
+          <summary>2. ⚙️ Перший запуск: налаштування</summary>
+          <ol>
+            <li>Відкрийте вкладку <b>«Дані»</b> → блок <b>«Пороги навчання та нагадувань»</b>.</li>
+            <li><b>Ємність EcoFlow</b> (Вт·год): наприклад Delta 2 = 1024, River 2 Max = 512, River 2 Pro = 768.</li>
+            <li><b>Фонове навантаження</b> (Вт): роутер, світло, зарядки без Вебасти.</li>
+            <li><b>Потужність заряду</b> від генератора та <b>«Після якого % зарядка сповільнюється»</b> (зазвичай 80).</li>
+            <li><b>Об'єми баків</b> генератора й Вебасти (для кнопки «Повний бак») та норма витрати генератора (л/год).</li>
+            <li>Регламент заміни мастила генератора та ТО Вебасти (у мотогодинах).</li>
+            <li>Натисніть <b>«💾 Зберегти налаштування»</b>.</li>
+            <li>Натисніть <b>«🔊 Дозволити сповіщення і тест звуку»</b> і дозвольте сповіщення.</li>
+          </ol>
+        </details>
+
+        <details class="help-sec">
+          <summary>3. ⚡ Генератор і EcoFlow</summary>
+          <ol>
+            <li>Перед запуском введіть <b>реальний % з екрана EcoFlow</b> у поле «Поточний заряд» → <b>«Записати %»</b> (або натисніть пресет).</li>
+            <li>Натисніть <b>«▶ Увімкнути Гена»</b>. Піде таймер, а блок «Залишок EcoFlow» покаже зарядку наживо.</li>
+            <li>Під час зарядки час від часу вводьте реальний % (особливо після 80%) — програма вчиться.</li>
+            <li>Перед вимкненням введіть реальний % і натисніть <b>«⏹ Вимкнути Гена»</b>. Програма запише тривалість, відкалібрує зарядку й сама запустить таймер EcoFlow.</li>
+            <li>Далі блок <b>«Залишок EcoFlow»</b> показує орієнтовний % наживо та швидкість розряду (%/год).</li>
+            <li>Через 1–2 години введіть реальний % ще раз — розряд відкалібрується (у підписі з'явиться множник ×).</li>
+          </ol>
+          <div class="help-note">Програма не бачить станцію, вона оцінює. Чим частіше вводите реальний %, тим точніше. Кнопка «↺ Калібр.» скидає калібрування.</div>
+        </details>
+
+        <details class="help-sec">
+          <summary>4. 🔥 Вебаста</summary>
+          <ol>
+            <li>Оберіть режим <b>P-01…P-06</b> (його можна змінювати під час роботи).</li>
+            <li>Натисніть <b>«▶ Запуск Вебасти»</b>.</li>
+            <li>Для вимкнення — <b>«⏹ Вимкнення (продувка)»</b>. Зачекайте 2–3 хв, доки зупиниться вентилятор.</li>
+            <li><b>Ніколи не висмикуйте живлення</b> під час роботи чи продувки.</li>
+            <li>Раз на добу робіть пропалювання сажі: <b>«🔥 Пропалити на P-06»</b> і тримайте 15–20 хв.</li>
+            <li>Режими, температури й коди помилок дивіться у вкладці <b>«Пам'ятка»</b>.</li>
+          </ol>
+        </details>
+
+        <details class="help-sec">
+          <summary>5. ⛽ Пальне</summary>
+          <ul>
+            <li><b>«⛽ Долити»</b> — введіть літри й натисніть.</li>
+            <li><b>«✎ Задати»</b> — вказати точний залишок у баку.</li>
+            <li><b>«🛢 Повний бак»</b> — виставляє об'єм бака з налаштувань.</li>
+            <li><b>«⚠️ Пальне під нуль (0 л)»</b> — коли пальне закінчилось: програма зупинить цикл і порахує реальну витрату.</li>
+          </ul>
+        </details>
+
+        <details class="help-sec">
+          <summary>6. 🔔 Нагадування і звук</summary>
+          <ul>
+            <li>Спрацьовує банер угорі «Пульту»: <b>«Повторити звук»</b>, <b>«Відкласти на 15 хв»</b>, <b>«Прийнято»</b>.</li>
+            <li>У «Дані» можна вимкнути звук чи вібрацію та задати інтервал повтору.</li>
+            <li><b>Режим «Тиша / Ніч»</b>: у вказані години сигнали вимкнені; критичні (пальне, розряд EcoFlow) можна пропускати.</li>
+          </ul>
+        </details>
+
+        <details class="help-sec">
+          <summary>7. 🧠 Як програма вчиться</summary>
+          <ul>
+            <li>Запам'ятовує, з якого % ви зазвичай запускаєте і вимикаєте гену, і нагадує при наближенні до цього %.</li>
+            <li>Звички за часом шукає у 3-годинному вікні, а не в одній хвилині.</li>
+            <li>Калібрує розряд та зарядку за вашими реальними %.</li>
+            <li>Результати дивіться у вкладці <b>«Журнал»</b> → «Чого навчилася програма». Для навчання потрібно кілька циклів (налаштування «Мінімум повторів»).</li>
+          </ul>
+        </details>
+
+        <details class="help-sec">
+          <summary>8. 📡 Push, коли програма закрита</summary>
+          <ol>
+            <li>Потрібен безкоштовний Cloudflare Worker (інструкція у файлі SETUP.md від розробника).</li>
+            <li>«Дані» → <b>«Push-сповіщення»</b>: вставте адресу Worker і токен → <b>«Підключити push»</b>.</li>
+            <li>Натисніть <b>«Тест push»</b> і одразу згорніть програму — має прийти сповіщення.</li>
+            <li>Android: Налаштування → Застосунки → БЕТА → Батарея → <b>«Без обмежень»</b>.</li>
+          </ol>
+          <div class="help-note">Якщо програма відкрита на екрані, банер push не показується (щоб не дублювати) — натомість з'явиться коротке повідомлення внизу.</div>
+        </details>
+
+        <details class="help-sec">
+          <summary>9. 💾 Резервна копія і перенесення</summary>
+          <ol>
+            <li>«Дані» → <b>«⬇ Експортувати JSON»</b> — зберігає всі дані в файл.</li>
+            <li>На новому телефоні: <b>«⬆ Імпортувати JSON»</b>.</li>
+            <li><b>«Очистити журнал»</b> видаляє записи, але мотогодини зберігаються. Перед очищенням автоматично завантажується бекап.</li>
+          </ol>
+          <div class="help-note">У копії зберігається й токен push — не передавайте її стороннім.</div>
+        </details>
+
+        <details class="help-sec">
+          <summary>10. 🔄 Оновлення програми</summary>
+          <ol>
+            <li>Повністю закрийте програму (змахніть із «Нещодавніх») і відкрийте знову — інколи двічі.</li>
+            <li>Версію видно у шапці зліва вгорі; торкніться її, щоб побачити «Що нового».</li>
+            <li>Якщо версія не змінилась: Налаштування Android → Застосунки → БЕТА → Пам'ять → <b>«Очистити кеш»</b> (не «Очистити дані», бо це видалить журнал).</li>
+          </ol>
+        </details>
+
+        <details class="help-sec">
+          <summary>11. 🛠 Якщо щось не так</summary>
+          <ul>
+            <li><b>Немає звуку:</b> відкрийте програму, натисніть «Дозволити сповіщення і тест звуку», перевірте гучність і тихий режим телефона.</li>
+            <li><b>% не збігається з EcoFlow:</b> введіть реальний % кнопкою «Записати %» і зачекайте кілька вимірювань — модель підлаштується.</li>
+            <li><b>Не приходять push:</b> перевірте батарею (крок 8) і що програма не відкрита на екрані.</li>
+            <li><b>Пропали дані:</b> імпортуйте останній JSON-бекап («Дані»).</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
     <footer class="app-footer">
+      <div id="appVersionFoot" style="margin-bottom:4px;"></div>
       © 2026 Всі права захищені | РОЗРОБИВ: НАКОНЕЧНИЙ ВОЛОДИМИР МИХАЙЛОВИЧ · РОЗРОБИВ: НАКОНЕЧНИЙ В. М. "БАРС"
     </footer>
   </main>
@@ -1325,6 +1535,9 @@
     <button class="nav-btn" data-tab="tab-settings" onclick="switchTab('tab-settings', this)">
       <span>⚙️</span><span>Дані</span>
     </button>
+    <button class="nav-btn" data-tab="tab-help" onclick="switchTab('tab-help', this)">
+      <span>ℹ️</span><span>Довідка</span>
+    </button>
   </nav>
 
   <div class="modal-backdrop" id="clearJournalModal" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
@@ -1341,11 +1554,38 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeChangelog()">
+    <div class="modal-box" style="border-color: rgba(34,211,238,0.5); max-height: 80vh; overflow: auto;">
+      <h3 class="modal-title" style="color:#67e8f9;">🆕 Що нового</h3>
+      <div id="changelogBody" class="small" style="color:#e2e8f0;"></div>
+      <button class="btn btn-ghost" style="width:100%; margin-top:12px;" onclick="closeChangelog()">Закрити</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
     const STORAGE_KEY = 'bars_energy_heat_assistant_v1';
     const MAX_LOGS = 1000;
+
+    // Версія та історія змін (нові записи додавайте ЗВЕРХУ; кожна зміна = нова версія)
+    const APP_VERSION = 'v1.0';
+    const APP_DATE = '10.12.2026';
+    const CHANGELOG = [
+      {
+        v: 'v1.0', date: '10.12.2026',
+        items: [
+          'Нова шапка та назва; підпис під іконкою — «БЕТА»',
+          'Вкладка «Довідка»: інструкція покроково, версія та історія змін',
+          'Кнопка «Поділитися програмою» (адресу сайту вказуєте в «Дані»)',
+          'Встановлення як застосунок (PWA) та робота офлайн',
+          'Push-сповіщення при закритому застосунку (Cloudflare Worker, зашифровані)',
+          'Залишок EcoFlow у % наживо; калібрування розряду й зарядки; уповільнення зарядки після порогу',
+          'Навчання за відсотками та звички запуску у 3-годинному вікні',
+          'Мотогодини більше не залежать від журналу; виправлено нагадування про пальне генератора'
+        ]
+      }
+    ];
 
     const WEBASTO_MODES = [
       { code: 'P-01', boiler: '115–140 °C', nozzle: '55–68 °C', normRate: 0.135, normText: '~0,12–0,15 л/год', watts: 12, current: '0,8–1,2 А (10–14 Вт)', usage: 'Підтримка тепла, економія заряду.' },
@@ -1386,6 +1626,8 @@
         efChargeAnchor: null,
         efCalibK: 1,
         efCalibN: 0,
+        efChargeEndF: 0.2,
+        efChargeCalibN: 0,
         efRefIsMeasured: false,
         chargeStartMeasured: false,
         efTimerRunning: false,
@@ -1425,6 +1667,7 @@
           genTankLiters: 15,
           webastoTankLiters: 10,
           efChargePowerW: 600,
+          efChargeKneePct: 80,
           efRemindHours: 4.0,
           efCapacityWh: 1024,
           efBaseLoadW: 45,
@@ -1445,7 +1688,8 @@
           pushEnabled: false,
           pushWorkerUrl: '',
           pushToken: '',
-          pushClientId: ''
+          pushClientId: '',
+          shareUrl: ''
         },
 
         logs: []
@@ -1850,6 +2094,8 @@
           lastLog.detail = `Залишок EcoFlow на старті/оновленні: ${pct}%`;
         } else {
           // Під час зарядки: це поточне показання станції. Таймер генератора НЕ скидаємо.
+          const prevAnchor = getChargeAnchor();
+          if (prevAnchor && isChargeAnchorMeasured()) calibNote = calibrateChargeSegment(prevAnchor.pct, prevAnchor.ts, pct, now);
           state.efChargeAnchor = { pct, ts: now };
           addLog({
             type: 'ef_soc',
@@ -1970,8 +2216,7 @@
       const anchorStop = getChargeAnchor()
         || (typeof startPct === 'number' ? { pct: startPct, ts: state.genStartTs } : null);
       if (anchorStop) {
-        const addedPct = ((((now - anchorStop.ts) / 3600000) * netChargeW) / capWh) * 100;
-        endSocExact = Math.max(0, Math.min(100, +(anchorStop.pct + addedPct).toFixed(1)));
+        endSocExact = +simulateCharge(anchorStop.pct, (now - anchorStop.ts) / 3600000, chargeSimParams(now)).toFixed(1);
         endSocRound = Math.round(endSocExact);
       } else {
         // Якщо стартовий % не був вказаний, не ставимо фіктивні 100%, а лишаємо невизначеним, поки користувач не вкаже %
@@ -1986,15 +2231,8 @@
       const typedEnd = readEfPercentInput();
       if (typedEnd !== null) {
         const hrsFromAnchor = anchorStop ? (now - anchorStop.ts) / 3600000 : 0;
-        if (anchorStop && hrsFromAnchor >= 0.25 && typedEnd - anchorStop.pct >= 3) {
-          const measuredNetW = (((typedEnd - anchorStop.pct) / 100) * capWh) / hrsFromAnchor;
-          const sampleChargeW = Math.max(100, Math.min(3600, measuredNetW + webastoDrawW));
-          const oldW = Number(state.settings.efChargePowerW) || 600;
-          const newW = Math.round(oldW * 0.5 + sampleChargeW * 0.5);
-          state.settings.efChargePowerW = newW;
-          chargeCalibNote = ` Калібрування зарядки: реально ~${Math.round(sampleChargeW)} Вт, потужність заряду в налаштуваннях ${oldW} → ${newW} Вт.`;
-          const cfgEl = document.getElementById('cfgEfChargePowerW');
-          if (cfgEl) cfgEl.value = newW;
+        if (anchorStop && isChargeAnchorMeasured()) {
+          chargeCalibNote = calibrateChargeSegment(anchorStop.pct, anchorStop.ts, typedEnd, now);
         }
         const anchorMeasured = !!(state.efChargeAnchor && typeof state.efChargeAnchor.pct === 'number' && state.efChargeAnchor.ts >= state.genStartTs) || !!state.chargeStartMeasured;
         if (anchorMeasured && anchorStop && hrsFromAnchor >= 0.25 && typedEnd > anchorStop.pct) {
@@ -2032,7 +2270,7 @@
       addLog({
         type: 'gen_stop',
         title: `Вимкнено генератор${typeof endSocRound === 'number' ? ` (EcoFlow ~${endSocRound}%)` : ''} → старт таймера EcoFlow`,
-        detail: `Заряджало EcoFlow: ${formatDuration(runMs)} (${formatHoursShort(runHours)})${chargeRangeNote}. Автоматично запущено таймер EcoFlow.${chargeCalibNote}`,
+        detail: `Заряджало EcoFlow: ${formatDuration(runMs)} (${formatHoursShort(runHours)})${chargeRangeNote}. Автоматично запущено таймер EcoFlow. ${chargeCalibNote}`,
         durationMs: runMs,
         chargeDurationMs: runMs,
         efPercentBeforeStart: typeof startPct === 'number' ? startPct : null,
@@ -2043,7 +2281,7 @@
       });
       saveState();
       renderAll();
-      showToast(`Заряджало EcoFlow: ${formatDuration(runMs)} · Таймер EcoFlow запущено${chargeCalibNote ? ' · зарядку відкалібровано' : ''}`);
+      showToast(`Заряджало EcoFlow: ${formatDuration(runMs)} · Таймер EcoFlow запущено${chargeCalibNote ? ' · ' + chargeCalibNote : ''}`);
     }
 
     function refuelGenerator() {
@@ -2444,8 +2682,7 @@
           if (typedNowPct !== null) {
             stoppedSocExact = typedNowPct;
           } else if (anchorFuel) {
-            const addedPct = ((((now - anchorFuel.ts) / 3600000) * netChargeW) / capWh) * 100;
-            stoppedSocExact = Math.max(0, Math.min(100, +(anchorFuel.pct + addedPct).toFixed(1)));
+            stoppedSocExact = +simulateCharge(anchorFuel.pct, (now - anchorFuel.ts) / 3600000, chargeSimParams(now)).toFixed(1);
           }
           const stoppedSocRound = stoppedSocExact === null ? null : Math.round(stoppedSocExact);
 
@@ -2639,35 +2876,106 @@
       return null;
     }
 
+    // ===== Модель зарядки EcoFlow: повна потужність до «коліна», далі плавне уповільнення =====
+    function chargeSimParams(now) {
+      const s = state.settings;
+      return {
+        cap: Math.max(100, Number(s.efCapacityWh) || 1024),
+        P: Math.max(100, Number(s.efChargePowerW) || 600),
+        endF: Math.max(0.02, Math.min(1, Number(state.efChargeEndF) || 0.2)),
+        knee: Math.max(50, Math.min(98, Number(s.efChargeKneePct) || 80)),
+        webW: state.webastoRunning ? getCurrentWebastoWatts(now) : 0
+      };
+    }
+
+    function chargeTaper(p, knee, endF) {
+      if (p <= knee) return 1;
+      return 1 - (1 - endF) * Math.min(1, (p - knee) / (100 - knee));
+    }
+
+    function chargeRatePctPerH(p, prm) {
+      return ((prm.P * chargeTaper(p, prm.knee, prm.endF) - prm.webW) / prm.cap) * 100;
+    }
+
+    function simulateCharge(p0, hours, prm) {
+      let p = Math.max(0, Math.min(100, p0));
+      let t = 0;
+      const step = 1 / 60;
+      while (t < hours - 1e-9 && p < 100) {
+        const dt = Math.min(step, hours - t);
+        p = Math.max(0, Math.min(100, p + chargeRatePctPerH(p, prm) * dt));
+        t += dt;
+      }
+      return p;
+    }
+
+    function hoursToReach(p0, target, prm) {
+      if (p0 >= target) return 0;
+      let p = p0;
+      let t = 0;
+      const step = 1 / 60;
+      while (p < target && t < 24) {
+        const rate = chargeRatePctPerH(p, prm);
+        if (rate <= 0.01) return Infinity;
+        p += rate * step;
+        t += step;
+      }
+      return t >= 24 ? Infinity : t;
+    }
+
+    function isChargeAnchorMeasured() {
+      const a = state.efChargeAnchor;
+      return !!(a && typeof a.pct === 'number' && state.genStartTs && a.ts >= state.genStartTs) || !!state.chargeStartMeasured;
+    }
+
+    // Підлаштовує модель за двома реальними показаннями % під час зарядки
+    function calibrateChargeSegment(p0, t0, p1, t1) {
+      const hours = (t1 - t0) / 3600000;
+      if (hours < 0.25 || p1 - p0 < 3 || p1 >= 99) return '';
+      const prm = chargeSimParams(t1);
+      const solve = (lo, hi, f, target) => {
+        for (let i = 0; i < 40; i++) {
+          const mid = (lo + hi) / 2;
+          if (f(mid) < target) lo = mid; else hi = mid;
+        }
+        return (lo + hi) / 2;
+      };
+      let note = '';
+      if (p1 <= prm.knee) {
+        const sampleP = solve(100, 3600, P => simulateCharge(p0, hours, { ...prm, P }), p1);
+        const newP = Math.round(prm.P * 0.5 + sampleP * 0.5);
+        state.settings.efChargePowerW = newP;
+        note = `Калібрування зарядки: потужність ${prm.P} → ${newP} Вт (виміряно ~${Math.round(sampleP)} Вт).`;
+        const cfgEl = document.getElementById('cfgEfChargePowerW');
+        if (cfgEl) cfgEl.value = newP;
+      } else {
+        const sampleF = solve(0.02, 1, e => simulateCharge(p0, hours, { ...prm, endF: e }), p1);
+        const newF = +(prm.endF * 0.5 + sampleF * 0.5).toFixed(2);
+        state.efChargeEndF = newF;
+        note = `Калібрування уповільнення після ${prm.knee}%: коефіцієнт ${prm.endF.toFixed(2)} → ${newF.toFixed(2)}.`;
+      }
+      state.efChargeCalibN = (Number(state.efChargeCalibN) || 0) + 1;
+      addLog({ type: 'ef_soc', title: 'Калібрування зарядки EcoFlow', detail: note, efPercentBeforeStart: null });
+      return note;
+    }
+
     function computeEcoFlowChargeEta(stats, now = Date.now()) {
       if (!state.genRunning || !state.genStartTs) return null;
-      const capWh = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
-      const chargeW = Math.max(100, Number(state.settings.efChargePowerW) || 600);
-      const webastoDrawW = state.webastoRunning ? getCurrentWebastoWatts(now) : 0;
-      const netChargeW = Math.max(80, chargeW - webastoDrawW);
-
       const anchor = getChargeAnchor()
         || (typeof stats.lastStartPct === 'number' ? { pct: stats.lastStartPct, ts: state.genStartTs } : null);
       if (!anchor || anchor.pct >= 100) return null;
       const startPct = typeof state.lastEfChargeStartPercent === 'number' ? state.lastEfChargeStartPercent : anchor.pct;
-
+      const prm = chargeSimParams(now);
       const elapsedHours = Math.max(0, (now - anchor.ts) / 3600000);
-      const addedPct = ((elapsedHours * netChargeW) / capWh) * 100;
-      const estCurPct = Math.min(100, +(anchor.pct + addedPct).toFixed(1));
-
-      const remainingWhTo100 = Math.max(0, ((100 - estCurPct) / 100) * capWh);
-      const etaTo100Hours = remainingWhTo100 / netChargeW;
-
-      const remainingWhTo80 = Math.max(0, ((80 - estCurPct) / 100) * capWh);
-      const etaTo80Hours = estCurPct < 80 ? (remainingWhTo80 / netChargeW) : 0;
-
+      const estCurPct = +simulateCharge(anchor.pct, elapsedHours, prm).toFixed(1);
       return {
         startPct,
         estCurPct,
-        netChargeW,
-        etaTo80Hours,
-        etaTo100Hours,
-        etaTo100Ts: now + etaTo100Hours * 3600000
+        netChargeW: Math.max(80, prm.P - prm.webW),
+        curRatePctPerH: chargeRatePctPerH(estCurPct, prm),
+        etaTo80Hours: estCurPct < 80 ? hoursToReach(estCurPct, 80, prm) : 0,
+        etaTo100Hours: hoursToReach(estCurPct, 99.5, prm),
+        hoursTo: target => hoursToReach(estCurPct, target, prm)
       };
     }
 
@@ -3693,8 +4001,8 @@
           const ce = computeEcoFlowChargeEta(stats, now);
           if (ce) {
             socVal = ce.estCurPct;
-            trend = `⬆ заряджається ~${((ce.netChargeW / efLoad.capWh) * 100).toFixed(1)}%/год`;
-            note = `Старт з ${ce.startPct}% · до 100% ~${formatHoursShort(ce.etaTo100Hours)}`;
+            trend = `⬆ заряджається ~${Math.max(0, ce.curRatePctPerH).toFixed(1)}%/год`;
+            note = `Старт з ${ce.startPct}% · до 100% ~${formatHoursShort(ce.etaTo100Hours)}${(state.efChargeCalibN || 0) > 0 ? ` · зарядку відкалібровано (${state.efChargeCalibN})` : ' · зарядка ще не відкалібрована'}`;
           } else {
             note = 'Введіть % EcoFlow на старті, щоб бачити зарядку у відсотках.';
           }
@@ -4098,8 +4406,10 @@
       document.getElementById('cfgGenTankLiters').value = state.settings.genTankLiters ?? 15;
       document.getElementById('cfgWebastoTankLiters').value = state.settings.webastoTankLiters ?? 10;
       document.getElementById('cfgEfChargePowerW').value = state.settings.efChargePowerW ?? 600;
+      document.getElementById('cfgEfChargeKnee').value = state.settings.efChargeKneePct ?? 80;
       document.getElementById('cfgPushWorkerUrl').value = state.settings.pushWorkerUrl || '';
       document.getElementById('cfgPushToken').value = state.settings.pushToken || '';
+      document.getElementById('cfgShareUrl').value = state.settings.shareUrl || '';
       updateBrowserNotifBadge();
     }
 
@@ -4128,6 +4438,7 @@
       state.settings.genTankLiters = Math.max(1, parseFloat(document.getElementById('cfgGenTankLiters').value) || 15);
       state.settings.webastoTankLiters = Math.max(1, parseFloat(document.getElementById('cfgWebastoTankLiters').value) || 10);
       state.settings.efChargePowerW = Math.max(100, parseInt(document.getElementById('cfgEfChargePowerW').value, 10) || 600);
+      state.settings.efChargeKneePct = Math.min(98, Math.max(50, parseInt(document.getElementById('cfgEfChargeKnee').value, 10) || 80));
 
       lastNotifiedSignature = '';
       saveState();
@@ -4183,6 +4494,91 @@
       renderJournalAndStats();
       applyCollapsedCards();
       updateBrowserNotifBadge();
+    }
+
+    // ===== ВЕРСІЯ, ЩО НОВОГО, ПОДІЛИТИСЯ =====
+    function renderVersion() {
+      const chip = document.getElementById('appVerChip');
+      if (chip) chip.innerHTML = `${esc(APP_VERSION)} <small>(${esc(APP_DATE)})</small>`;
+      const foot = document.getElementById('appVersionFoot');
+      if (foot) foot.textContent = `Версія ${APP_VERSION} (${APP_DATE})`;
+      const about = document.getElementById('appVersionAbout');
+      if (about) about.textContent = `Поточна версія: ${APP_VERSION} · дата оновлення: ${APP_DATE}`;
+    }
+
+    function openChangelog() {
+      const body = document.getElementById('changelogBody');
+      if (body) {
+        body.innerHTML = CHANGELOG.map(e => `
+          <div style="margin-bottom:12px;">
+            <div style="font-weight:800; color:#67e8f9;">${esc(e.v)} <span style="font-weight:600; color:#94a3b8;">(${esc(e.date)})</span></div>
+            <ul style="margin:6px 0 0 18px; padding:0;">${e.items.map(i => `<li style="margin:4px 0;">${esc(i)}</li>`).join('')}</ul>
+          </div>
+        `).join('');
+      }
+      const modal = document.getElementById('changelogModal');
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeChangelog() {
+      const modal = document.getElementById('changelogModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function normalizeShareUrl(raw) {
+      let u = String(raw || '').trim();
+      if (!u) return '';
+      if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      try { new URL(u); return u; } catch (e) { return null; }
+    }
+
+    function getShareUrl() {
+      return normalizeShareUrl(state.settings.shareUrl) || '';
+    }
+
+    function saveShareUrl() {
+      const input = document.getElementById('cfgShareUrl');
+      const raw = input ? input.value : '';
+      if (!String(raw).trim()) {
+        state.settings.shareUrl = '';
+        saveState();
+        showToast('Адресу очищено');
+        return;
+      }
+      const u = normalizeShareUrl(raw);
+      if (!u) { showToast('Некоректна адреса сайту'); return; }
+      state.settings.shareUrl = u;
+      if (input) input.value = u;
+      saveState();
+      showToast('Адресу збережено');
+    }
+
+    async function shareApp() {
+      const url = getShareUrl();
+      if (!url) {
+        showToast('Спершу вкажіть адресу сайту: «Дані» → «Поділитися програмою»');
+        const tabBtn = document.querySelector('[data-tab="tab-settings"]');
+        switchTab('tab-settings', tabBtn);
+        const input = document.getElementById('cfgShareUrl');
+        if (input && input.focus) input.focus();
+        return;
+      }
+      const title = 'БАРС · Енерго- і тепло-асистент';
+      const text = `${title} — нагадувач для генератора, EcoFlow і Вебасти (працює офлайн).\nВстановлення на Android: відкрийте посилання в Chrome → меню ⋮ → «Встановити застосунок».`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        showToast('Посилання скопійовано — вставте в месенджер');
+      } catch (e) {
+        window.prompt('Скопіюйте посилання:', url);
+      }
     }
 
     // ===== PUSH-СПОВІЩЕННЯ (Cloudflare Worker) =====
@@ -4283,8 +4679,9 @@
       const efCapP = Math.max(100, Number(s.efCapacityWh) || 1024);
       if (ceP && stats.typicalStopPct !== null) {
         const tgtStop = stats.typicalStopPct - 2;
-        if (ceP.estCurPct < tgtStop) {
-          add('ef_charge_ready', now + ((((tgtStop - ceP.estCurPct) / 100) * efCapP) / ceP.netChargeW) * 3600000,
+        const hhStop = ceP.hoursTo(tgtStop);
+        if (ceP.estCurPct < tgtStop && isFinite(hhStop)) {
+          add('ef_charge_ready', now + hhStop * 3600000,
             '⚡ EcoFlow / Генератор: зарядка близька до завершення',
             `Орієнтовно EcoFlow досяг ~${stats.typicalStopPct}% — зазвичай ви вимикаєте гену на цьому рівні.`);
         }
@@ -4516,6 +4913,7 @@
     });
 
     loadSettingsInputs();
+    renderVersion();
     updateClock();
     renderAll();
     setInterval(updateClock, 1000);

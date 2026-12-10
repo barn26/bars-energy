@@ -1,6 +1,6 @@
 {
   "name": "БАРС · Енерго- і тепло-асистент",
-  "short_name": "БАРС",
+  "short_name": "БЕТА",
   "description": "Нагадувач: генератор, EcoFlow, Вебаста",
   "lang": "uk",
   "start_url": "./index.html",
