@@ -1468,7 +1468,7 @@
           <summary>7. 🧠 Як програма вчиться</summary>
           <ul>
             <li>Запам'ятовує, з якого % ви зазвичай запускаєте і вимикаєте гену, і нагадує при наближенні до цього %.</li>
-            <li>Звички запуску Вебасти шукає у 3-годинних вікнах (до трьох, наприклад ранок і вечір). Для генератора час доби не важливий — він вчиться за відсотками EcoFlow.</li>
+            <li>Звички запуску Вебасти шукає у 3-годинних вікнах (до трьох, наприклад ранок і вечір). Для генератора час доби не важливий — він вчиться за відсотками EcoFlow (плитка «Навчання генератора» у «Журналі» показує, скільки вимірювань уже зібрано).</li>
             <li>Калібрує розряд та зарядку за вашими реальними %.</li>
             <li>Результати дивіться у вкладці <b>«Журнал»</b> → «Чого навчилася програма». Для навчання потрібно кілька циклів (налаштування «Мінімум повторів»).</li>
           </ul>
@@ -1569,9 +1569,16 @@
     const MAX_LOGS = 1000;
 
     // Версія та історія змін (нові записи додавайте ЗВЕРХУ; кожна зміна = нова версія)
-    const APP_VERSION = 'v1.1';
+    const APP_VERSION = 'v1.2';
     const APP_DATE = '11.12.2026';
     const CHANGELOG = [
+      {
+        v: 'v1.2', date: '11.12.2026',
+        items: [
+          'Журнал: «Навчання генератора» тепер за відсотками EcoFlow (типовий % запуску і вимкнення, скільки вимірювань зібрано) замість часу доби',
+          'Прибрано підказку генератора за часом доби'
+        ]
+      },
       {
         v: 'v1.1', date: '11.12.2026',
         items: [
@@ -2625,11 +2632,13 @@
         lastEndPct,
         socCount: socEntries.length,
         genFuelRate: state.settings.defaultGenRate,
-        genHabit: bestWindow(genStartMins),
         webHabit: bestWindows(webStartMins),
         typicalStartPct,
         typicalStopPct,
         avgChargePctPerH,
+        startPctCount: startPcts.length,
+        stopPctCount: stopPcts.length,
+        chargeRateCount: chargeRates.length,
         modeStats
       };
     }
@@ -3802,12 +3811,6 @@
             meta: `Сумарне навантаження на EcoFlow: ${efLoad.totalLoadW} Вт (~${efLoad.drainPctPerHour.toFixed(1)}%/год)`
           });
         }
-      } else if (stats.genHabit && stats.genHabit.confirmed && inHabitWindow(stats.genHabit, now)) {
-        hints.push({
-          cls: 'action',
-          text: `Зазвичай у проміжку ${stats.genHabit.label} ви запускаєте генератор для підзаряду (${stats.genHabit.count} з ${stats.genHabit.total} запусків).`,
-          meta: 'Часовий паттерн генератора'
-        });
       }
 
       if (typeof state.genFuelLiters === 'number') {
@@ -4272,6 +4275,8 @@
       const efCapStat = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
       const baseWStat = Math.max(0, Number(state.settings.efBaseLoadW) || 0);
       const kStat = Math.max(0.3, Math.min(3, Number(state.efCalibK) || 1));
+      const needLearn = state.settings.minRepeats || 3;
+      const learnLine = (val, n) => (val !== null ? `~${val}% (за ${n})` : `навчається (${n} з ${needLearn})`);
       const drainFor = w => (((baseWStat + w) * kStat) / efCapStat * 100).toFixed(1);
       const chargeNetPct = ((Math.max(100, Number(state.settings.efChargePowerW) || 600) / efCapStat) * 100).toFixed(1);
       const metricsWrap = document.getElementById('learnedMetrics');
@@ -4287,9 +4292,9 @@
           <div class="muted small">Сер. % перед геною: ${typeof stats.avgStartPct === 'number' ? stats.avgStartPct + '%' : '—'}</div>
         </div>
         <div class="pill-stat">
-          <div class="muted small">Звичка запуску Гени</div>
-          <div class="num">${stats.genHabit ? (stats.genHabit.confirmed ? stats.genHabit.label : 'Ще мало даних') : '—'}</div>
-          <div class="muted small">${stats.genHabit ? (stats.genHabit.confirmed ? `Запусків у цьому вікні: ${stats.genHabit.count} з ${stats.genHabit.total}` : `У найщільнішому 3-год вікні (${stats.genHabit.label}): ${stats.genHabit.count} з ${stats.genHabit.total}. Потрібно ≥${state.settings.minRepeats} і ≥40%`) : 'Ще накопичується'}</div>
+          <div class="muted small">⚡ Навчання генератора (за % EcoFlow)</div>
+          <div class="num">${stats.typicalStartPct !== null ? '~' + stats.typicalStartPct + '%' : '—'} → ${stats.typicalStopPct !== null ? '~' + stats.typicalStopPct + '%' : '—'}</div>
+          <div class="muted small">Запуск: ${learnLine(stats.typicalStartPct, stats.startPctCount)} · Вимкнення: ${learnLine(stats.typicalStopPct, stats.stopPctCount)} · Зарядка: ${stats.avgChargePctPerH !== null ? '+' + stats.avgChargePctPerH + '%/год (' + stats.chargeRateCount + ' вим.)' : 'ще не виміряно'}. ${(stats.typicalStartPct !== null && stats.typicalStopPct !== null) ? 'Нагадування працюють за відсотками.' : 'Поки діє запасний розрахунок за часом.'}</div>
         </div>
         <div class="pill-stat">
           <div class="muted small">Звички запуску Вебасти (вікна по 3 год)</div>
