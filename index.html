@@ -1569,9 +1569,16 @@
     const MAX_LOGS = 1000;
 
     // Версія та історія змін (нові записи додавайте ЗВЕРХУ; кожна зміна = нова версія)
-    const APP_VERSION = 'v1.2';
+    const APP_VERSION = 'v1.3';
     const APP_DATE = '11.12.2026';
     const CHANGELOG = [
+      {
+        v: 'v1.3', date: '11.12.2026',
+        items: [
+          'Нагадування про малий залишок дизелю Вебасти враховує дизель, що вже згорів у поточну роботу',
+          'У плитці «Навчання генератора» з\'явилась підказка, що вводити для навчання вимкнення'
+        ]
+      },
       {
         v: 'v1.2', date: '11.12.2026',
         items: [
@@ -3575,16 +3582,16 @@
         }
       }
 
-      // 4. Мало дизелю для Вебасти
-      if (typeof state.webastoFuelLiters === 'number' && rate > 0) {
-        const remWebHours = state.webastoFuelLiters / rate;
-        if (remWebHours <= state.settings.lowFuelHours) {
+      // 4. Мало дизелю для Вебасти (з урахуванням дизелю, який уже згорів у поточну роботу)
+      const wFuel = computeLiveWebastoFuelEstimate(now);
+      if (wFuel.hasData && rate > 0 && wFuel.estRemainingHours !== null) {
+        if (wFuel.estRemainingHours <= state.settings.lowFuelHours) {
           alerts.push({
             key: 'webasto_low_fuel',
             tone: 'fuel',
             critical: true,
             title: `🛢 Дизель Вебасти (${state.webastoMode}): малий залишок`,
-            text: `Дизелю залишилось ~${state.webastoFuelLiters} л — у режимі ${state.webastoMode} вистачить ~на ${formatHoursShort(remWebHours)}.`
+            text: `Дизелю залишилось ~${wFuel.estRemainingLiters} л — у режимі ${state.webastoMode} вистачить ~на ${formatHoursShort(wFuel.estRemainingHours)}.`
           });
         }
       }
@@ -4294,7 +4301,7 @@
         <div class="pill-stat">
           <div class="muted small">⚡ Навчання генератора (за % EcoFlow)</div>
           <div class="num">${stats.typicalStartPct !== null ? '~' + stats.typicalStartPct + '%' : '—'} → ${stats.typicalStopPct !== null ? '~' + stats.typicalStopPct + '%' : '—'}</div>
-          <div class="muted small">Запуск: ${learnLine(stats.typicalStartPct, stats.startPctCount)} · Вимкнення: ${learnLine(stats.typicalStopPct, stats.stopPctCount)} · Зарядка: ${stats.avgChargePctPerH !== null ? '+' + stats.avgChargePctPerH + '%/год (' + stats.chargeRateCount + ' вим.)' : 'ще не виміряно'}. ${(stats.typicalStartPct !== null && stats.typicalStopPct !== null) ? 'Нагадування працюють за відсотками.' : 'Поки діє запасний розрахунок за часом.'}</div>
+          <div class="muted small">Запуск: ${learnLine(stats.typicalStartPct, stats.startPctCount)} · Вимкнення: ${learnLine(stats.typicalStopPct, stats.stopPctCount)} · Зарядка: ${stats.avgChargePctPerH !== null ? '+' + stats.avgChargePctPerH + '%/год (' + stats.chargeRateCount + ' вим.)' : 'ще не виміряно'}. ${(stats.typicalStartPct !== null && stats.typicalStopPct !== null) ? 'Нагадування працюють за відсотками.' : 'Поки діє запасний розрахунок за часом.'}${stats.stopPctCount < needLearn ? ' Щоб навчилось вимкнення — вводьте реальний % перед «⏹ Вимкнути Гена».' : ''}</div>
         </div>
         <div class="pill-stat">
           <div class="muted small">Звички запуску Вебасти (вікна по 3 год)</div>
