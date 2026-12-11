@@ -1468,7 +1468,7 @@
           <summary>7. 🧠 Як програма вчиться</summary>
           <ul>
             <li>Запам'ятовує, з якого % ви зазвичай запускаєте і вимикаєте гену, і нагадує при наближенні до цього %.</li>
-            <li>Звички за часом шукає у 3-годинному вікні, а не в одній хвилині.</li>
+            <li>Звички запуску Вебасти шукає у 3-годинних вікнах (до трьох, наприклад ранок і вечір). Для генератора час доби не важливий — він вчиться за відсотками EcoFlow.</li>
             <li>Калібрує розряд та зарядку за вашими реальними %.</li>
             <li>Результати дивіться у вкладці <b>«Журнал»</b> → «Чого навчилася програма». Для навчання потрібно кілька циклів (налаштування «Мінімум повторів»).</li>
           </ul>
@@ -1569,9 +1569,15 @@
     const MAX_LOGS = 1000;
 
     // Версія та історія змін (нові записи додавайте ЗВЕРХУ; кожна зміна = нова версія)
-    const APP_VERSION = 'v1.0';
-    const APP_DATE = '10.12.2026';
+    const APP_VERSION = 'v1.1';
+    const APP_DATE = '11.12.2026';
     const CHANGELOG = [
+      {
+        v: 'v1.1', date: '11.12.2026',
+        items: [
+          'Звички запуску Вебасти: тепер до 3 вікон по 3 години (наприклад, ранок і вечір), підказка в кожному вікні'
+        ]
+      },
       {
         v: 'v1.0', date: '10.12.2026',
         items: [
@@ -2546,6 +2552,33 @@
         };
       };
 
+      // Кілька вікон: знаходимо найщільніше, прибираємо його запуски і шукаємо наступне (до maxW)
+      const bestWindows = (arr, maxW = 3) => {
+        if (!arr.length) return null;
+        const norm = m => ((Number(m) % 1440) + 1440) % 1440;
+        const minRepW = state.settings.minRepeats || 3;
+        let rest = arr.slice();
+        const windows = [];
+        let first = null;
+        for (let i = 0; i < maxW && rest.length; i++) {
+          const w = bestWindow(rest);
+          if (!w) break;
+          if (!first) first = w;
+          if (w.count >= minRepW && w.count / arr.length >= 0.2) {
+            windows.push({ startMin: w.startMin, lenMin: w.lenMin, label: w.label, count: w.count });
+            rest = rest.filter(m => ((norm(m) - w.startMin + 1440) % 1440) >= w.lenMin);
+          } else {
+            break;
+          }
+        }
+        return {
+          windows,
+          total: arr.length,
+          confirmed: windows.length > 0,
+          best: first ? { label: first.label, count: first.count } : null
+        };
+      };
+
       // Навчання за відсотками (лише з реальних значень, які вводив користувач)
       const minRepPct = state.settings.minRepeats || 3;
       const avgOf = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -2593,7 +2626,7 @@
         socCount: socEntries.length,
         genFuelRate: state.settings.defaultGenRate,
         genHabit: bestWindow(genStartMins),
-        webHabit: bestWindow(webStartMins),
+        webHabit: bestWindows(webStartMins),
         typicalStartPct,
         typicalStopPct,
         avgChargePctPerH,
@@ -3818,10 +3851,11 @@
             });
           }
         }
-        if (stats.webHabit && stats.webHabit.confirmed && inHabitWindow(stats.webHabit, now)) {
+        const webWin = stats.webHabit ? stats.webHabit.windows.find(w => inHabitWindow(w, now)) : null;
+        if (webWin) {
           hints.push({
             cls: 'action',
-            text: `Зазвичай у проміжку ${stats.webHabit.label} ви запускаєте Вебасту (${stats.webHabit.count} з ${stats.webHabit.total} запусків).`,
+            text: `Зазвичай у проміжку ${webWin.label} ви запускаєте Вебасту (${webWin.count} з ${stats.webHabit.total} запусків).`,
             meta: 'Часовий паттерн Вебасти'
           });
         }
@@ -4258,9 +4292,9 @@
           <div class="muted small">${stats.genHabit ? (stats.genHabit.confirmed ? `Запусків у цьому вікні: ${stats.genHabit.count} з ${stats.genHabit.total}` : `У найщільнішому 3-год вікні (${stats.genHabit.label}): ${stats.genHabit.count} з ${stats.genHabit.total}. Потрібно ≥${state.settings.minRepeats} і ≥40%`) : 'Ще накопичується'}</div>
         </div>
         <div class="pill-stat">
-          <div class="muted small">Звичка запуску Вебасти</div>
-          <div class="num">${stats.webHabit ? (stats.webHabit.confirmed ? stats.webHabit.label : 'Ще мало даних') : '—'}</div>
-          <div class="muted small">${stats.webHabit ? (stats.webHabit.confirmed ? `Запусків у цьому вікні: ${stats.webHabit.count} з ${stats.webHabit.total}` : `У найщільнішому 3-год вікні (${stats.webHabit.label}): ${stats.webHabit.count} з ${stats.webHabit.total}. Потрібно ≥${state.settings.minRepeats} і ≥40%`) : 'Ще накопичується'}</div>
+          <div class="muted small">Звички запуску Вебасти (вікна по 3 год)</div>
+          <div class="num" style="font-size:${stats.webHabit && stats.webHabit.windows.length > 1 ? '0.95rem' : '1.2rem'};">${stats.webHabit ? (stats.webHabit.confirmed ? stats.webHabit.windows.map(w => w.label).join(' · ') : 'Ще мало даних') : '—'}</div>
+          <div class="muted small">${stats.webHabit ? (stats.webHabit.confirmed ? `Запусків у вікнах: ${stats.webHabit.windows.map(w => w.count).join(' + ')} з ${stats.webHabit.total}` : `Найщільніше вікно (${stats.webHabit.best.label}): ${stats.webHabit.best.count} з ${stats.webHabit.total}. Потрібно ≥${state.settings.minRepeats} у вікні і ≥20% від усіх`) : 'Ще накопичується'}</div>
         </div>
         <div class="pill-stat">
           <div class="muted small">⚡ Зарядка від гени (% на годину)</div>
