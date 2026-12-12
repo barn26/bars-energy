@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="БЕТА" />
-  <title>БАРС · Інтелектуальний нагадувач (Генератор · EcoFlow · Вебаста)</title>
+  <title>"БАРС" · Енерго Тепло Асистент</title>
   <style>
     :root {
       --bg: #090d16;
@@ -783,7 +783,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-title"><span class="sc">Б<small>АРС</small></span> · <span class="sc">Е<small>НЕРГО-</small></span> <span class="sc">І</span> <span class="sc">Т<small>ЕПЛО-</small>А<small>СИСТЕНТ</small></span> <button class="ver-chip" id="appVerChip" onclick="openChangelog()" aria-label="Що нового"></button></div>
+      <div class="brand-title">"БАРС" · Енерго Тепло Асистент <button class="ver-chip" id="appVerChip" onclick="openChangelog()" aria-label="Що нового"></button></div>
       <div class="brand-sub">Офлайн нагадувач · Звук і сповіщення · Пам'ятка Вебаста</div>
     </div>
     <div class="clock-pill">
@@ -896,6 +896,10 @@
               <button class="btn btn-start" id="btnGenStart" onclick="startGenerator()">▶ Увімкнути Гена</button>
               <button class="btn btn-stop" id="btnGenStop" onclick="stopGenerator()">⏹ Вимкнути Гена</button>
             </div>
+            <div class="inline-form" style="margin-top:6px;">
+              <button class="chip-btn" onclick="lateGenStart()">🕒 Увімкнув раніше</button>
+              <button class="chip-btn" onclick="lateGenStop()">🕒 Вимкнув раніше</button>
+            </div>
 
             <div class="inline-form">
               <input type="number" id="genFuelLiters" step="0.5" min="0.5" placeholder="Літрів долито або задати бак" style="flex:1; min-width:140px;" />
@@ -943,6 +947,10 @@
             <div class="btn-row">
               <button class="btn btn-start" id="btnWebStart" onclick="startWebasto()">▶ Запуск Вебасти</button>
               <button class="btn btn-stop" id="btnWebStop" onclick="stopWebasto()">⏹ Вимкнення (продувка)</button>
+            </div>
+            <div class="inline-form" style="margin-top:6px;">
+              <button class="chip-btn" onclick="lateWebStart()">🕒 Увімкнув раніше</button>
+              <button class="chip-btn" onclick="lateWebStop()">🕒 Вимкнув раніше</button>
             </div>
 
             <div class="inline-form">
@@ -1513,12 +1521,29 @@
             <li><b>Пропали дані:</b> імпортуйте останній JSON-бекап («Дані»).</li>
           </ul>
         </details>
+
+        <details class="help-sec">
+          <summary>12. 🕒 Забули натиснути вчасно?</summary>
+          <h4>Забули вимкнути або ввімкнути</h4>
+          <ol>
+            <li>Під кнопками генератора чи Вебасти натисніть <b>«🕒 Вимкнув раніше»</b> або <b>«🕒 Увімкнув раніше»</b>.</li>
+            <li>Вкажіть фактичний час. Для генератора можна ввести й реальний % EcoFlow на той момент.</li>
+            <li>Натисніть «Зберегти» — програма перерахує тривалість, пальне, мотогодини й % EcoFlow.</li>
+          </ol>
+          <h4>Виправити вже збережений запис</h4>
+          <ol>
+            <li>Вкладка <b>«Журнал»</b> → біля запису запуску чи вимкнення натисніть <b>«✎»</b>.</li>
+            <li>Змініть час запуску та/або вимкнення цілого циклу й збережіть.</li>
+            <li>Цикли не можуть накладатися та бути в майбутньому — програма підкаже, якщо час некоректний.</li>
+          </ol>
+          <div class="help-note">Якщо при вимкненні був введений реальний %, а ви зсунули час, цей % уже не відповідає новому моменту й у навчанні більше не враховується.</div>
+        </details>
       </div>
     </section>
 
     <footer class="app-footer">
       <div id="appVersionFoot" style="margin-bottom:4px;"></div>
-      © 2026 Всі права захищені | РОЗРОБИВ: НАКОНЕЧНИЙ ВОЛОДИМИР МИХАЙЛОВИЧ · РОЗРОБИВ: НАКОНЕЧНИЙ В. М. "БАРС"
+      © 2026 Всі права захищені | РОЗРОБИВ: НАКОНЕЧНИЙ В. М. "БАРС"
     </footer>
   </main>
 
@@ -1562,6 +1587,30 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="timeModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeTimeModal()">
+    <div class="modal-box" style="border-color: rgba(34,211,238,0.5); max-height: 90vh; overflow: auto;">
+      <h3 class="modal-title" id="timeModalTitle" style="color:#67e8f9;">🕒 Змінити час</h3>
+      <p class="muted small" id="timeModalNote" style="margin:0 0 10px;"></p>
+      <div id="timeModalRow1">
+        <label class="muted small" id="timeModalLabel1"></label>
+        <input type="datetime-local" id="timeModalInput1" style="width:100%; margin:4px 0 10px;" />
+      </div>
+      <div id="timeModalRow2">
+        <label class="muted small" id="timeModalLabel2"></label>
+        <input type="datetime-local" id="timeModalInput2" style="width:100%; margin:4px 0 10px;" />
+      </div>
+      <div id="timeModalRowPct">
+        <label class="muted small" id="timeModalLabelPct"></label>
+        <input type="number" id="timeModalInputPct" min="0" max="100" step="1" placeholder="Напр. 45" style="width:100%; margin:4px 0 10px;" />
+      </div>
+      <div id="timeModalError" class="small" style="color:#fca5a5; min-height:1.2em; margin-bottom:8px;"></div>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn btn-ghost" onclick="closeTimeModal()">Скасувати</button>
+        <button class="btn btn-cyan" onclick="confirmTimeModal()">Зберегти</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1569,9 +1618,23 @@
     const MAX_LOGS = 1000;
 
     // Версія та історія змін (нові записи додавайте ЗВЕРХУ; кожна зміна = нова версія)
-    const APP_VERSION = 'v1.3';
-    const APP_DATE = '11.12.2026';
+    const APP_VERSION = 'v1.5';
+    const APP_DATE = '12.12.2026';
     const CHANGELOG = [
+      {
+        v: 'v1.5', date: '12.12.2026',
+        items: [
+          'Кнопки «🕒 Увімкнув раніше» / «🕒 Вимкнув раніше» для генератора та Вебасти, якщо забули натиснути вчасно',
+          'У журналі кнопка «✎»: змінити час запуску й вимкнення вже збереженого циклу; пальне, мотогодини, % EcoFlow і навчання перераховуються'
+        ]
+      },
+      {
+        v: 'v1.4', date: '11.12.2026',
+        items: [
+          'Нова назва в шапці: «БАРС» · Енерго Тепло Асистент',
+          'Із підвалу прибрано повний рядок про розробника'
+        ]
+      },
       {
         v: 'v1.3', date: '11.12.2026',
         items: [
@@ -2133,14 +2196,15 @@
       showToast(calibNote || `Записано заряд EcoFlow: ${pct}%`);
     }
 
-    function startGenerator() {
+    function startGenerator(opts = {}) {
       ensureAudioContext();
-      const now = Date.now();
+      const now = opts.ts || Date.now();
       if (state.genRunning) {
         showToast('Генератор уже працює');
         return;
       }
-      const typedPct = readEfPercentInput();
+      const lateStart = !!opts.ts;
+      const typedPct = lateStart ? (typeof opts.pct === 'number' ? opts.pct : null) : readEfPercentInput();
       const statsNow = computeLearnedStats();
       const liveEf = computeEcoFlowLoadAndSoc(statsNow, now);
       const efPct = typedPct !== null
@@ -2188,6 +2252,7 @@
 
       addLog({
         type: 'gen_start',
+        ts: now,
         title: `Увімкнено генератор${efPct !== null && efPct !== undefined ? ` (EcoFlow: ${efPct}%)` : ''}`,
         detail: parts.join(' · '),
         efCycleMs: efDurationMs,
@@ -2195,16 +2260,22 @@
         startHour: new Date(now).getHours(),
         startMinuteOfDay: new Date(now).getHours() * 60 + new Date(now).getMinutes()
       });
+      sortLogs();
       saveState();
       renderAll();
       showToast(`Генератор запущено${efPct !== null && efPct !== undefined ? ` (EcoFlow було ${efPct}%)` : ''}`);
     }
 
-    function stopGenerator() {
+    function stopGenerator(opts = {}) {
       ensureAudioContext();
-      const now = Date.now();
+      const now = opts.ts || Date.now();
+      const lateStop = !!opts.ts;
       if (!state.genRunning || !state.genStartTs) {
         showToast('Генератор уже вимкнено');
+        return;
+      }
+      if (now <= state.genStartTs) {
+        showToast('Вимкнення має бути пізніше за запуск');
         return;
       }
       const runMs = now - state.genStartTs;
@@ -2248,7 +2319,7 @@
       let endMeasured = false;
       let chargeCalibNote = '';
       let chargePctPerH = null;
-      const typedEnd = readEfPercentInput();
+      const typedEnd = lateStop ? (typeof opts.pct === 'number' ? opts.pct : null) : readEfPercentInput();
       if (typedEnd !== null) {
         const hrsFromAnchor = anchorStop ? (now - anchorStop.ts) / 3600000 : 0;
         if (anchorStop && isChargeAnchorMeasured()) {
@@ -2289,6 +2360,7 @@
         : (typeof startPct === 'number' ? ` (стартували з ${startPct}%)` : '');
       addLog({
         type: 'gen_stop',
+        ts: now,
         title: `Вимкнено генератор${typeof endSocRound === 'number' ? ` (EcoFlow ~${endSocRound}%)` : ''} → старт таймера EcoFlow`,
         detail: `Заряджало EcoFlow: ${formatDuration(runMs)} (${formatHoursShort(runHours)})${chargeRangeNote}. Автоматично запущено таймер EcoFlow. ${chargeCalibNote}`,
         durationMs: runMs,
@@ -2299,6 +2371,7 @@
         chargePctPerH,
         startHour: new Date(now - runMs).getHours()
       });
+      sortLogs();
       saveState();
       renderAll();
       showToast(`Заряджало EcoFlow: ${formatDuration(runMs)} · Таймер EcoFlow запущено${chargeCalibNote ? ' · ' + chargeCalibNote : ''}`);
@@ -2326,9 +2399,9 @@
       showToast(`Додано ${liters} л до генератора`);
     }
 
-    function startWebasto() {
+    function startWebasto(opts = {}) {
       ensureAudioContext();
-      const now = Date.now();
+      const now = opts.ts || Date.now();
       if (state.webastoRunning) {
         showToast('Вебаста вже працює');
         return;
@@ -2350,6 +2423,7 @@
       const idlePart = idleDurationMs > 0 ? ` · Простій перед запуском: ${formatDuration(idleDurationMs)}` : '';
       addLog({
         type: 'webasto_start',
+        ts: now,
         title: `Запуск Вебасти (${state.webastoMode})`,
         detail: `Режим ${state.webastoMode} (+${mStartInfo.watts} Вт на EcoFlow після розпалу; старт свічки ~105 Вт перші 2 хв)${idlePart}.`,
         mode: state.webastoMode,
@@ -2357,16 +2431,21 @@
         startHour: new Date(now).getHours(),
         startMinuteOfDay: new Date(now).getHours() * 60 + new Date(now).getMinutes()
       });
+      sortLogs();
       saveState();
       renderAll();
       showToast(`Вебасту запущено в режимі ${state.webastoMode}`);
     }
 
-    function stopWebasto() {
+    function stopWebasto(opts = {}) {
       ensureAudioContext();
-      const now = Date.now();
+      const now = opts.ts || Date.now();
       if (!state.webastoRunning || !state.webastoStartTs) {
         showToast('Вебаста вже вимкнена');
+        return;
+      }
+      if (now <= state.webastoStartTs) {
+        showToast('Вимкнення має бути пізніше за запуск');
         return;
       }
       if (state.webastoModeStartTs) {
@@ -2380,7 +2459,9 @@
       const modeTotalsMs = {};
       let totalFuelUsed = 0;
       let totalWebastoWh = 7.0; // старт + продувка свічкою
-      const closedSegments = state.webastoModeSegments.map(s => ({ ...s }));
+      const closedSegments = state.webastoModeSegments
+        .filter(s => s.startTs < now)
+        .map(s => ({ ...s, endTs: Math.min(s.endTs, now) }));
       closedSegments.forEach(seg => {
         const dur = Math.max(0, seg.endTs - seg.startTs);
         modeTotalsMs[seg.mode] = (modeTotalsMs[seg.mode] || 0) + dur;
@@ -2420,6 +2501,7 @@
 
       addLog({
         type: 'webasto_stop',
+        ts: now,
         title: 'Вимкнення Вебасти (продувка 2–3 хв)',
         detail: `Разом: ${formatDuration(totalMs)}${breakdown ? ' · ' + breakdown : ''} · ~${totalFuelUsed.toFixed(2)} л дизелю · ~${Math.round(totalWebastoWh)} Вт·год з EcoFlow`,
         durationMs: totalMs,
@@ -2429,6 +2511,7 @@
         fuelUsed: +totalFuelUsed.toFixed(3),
         endHour: new Date(now).getHours()
       });
+      sortLogs();
       saveState();
       renderAll();
       showToast('Вебаста вимкнена · Не знімайте живлення до зупинки вентилятора');
@@ -3004,7 +3087,7 @@
         note = `Калібрування уповільнення після ${prm.knee}%: коефіцієнт ${prm.endF.toFixed(2)} → ${newF.toFixed(2)}.`;
       }
       state.efChargeCalibN = (Number(state.efChargeCalibN) || 0) + 1;
-      addLog({ type: 'ef_soc', title: 'Калібрування зарядки EcoFlow', detail: note, efPercentBeforeStart: null });
+      addLog({ type: 'ef_soc', ts: t1, title: 'Калібрування зарядки EcoFlow', detail: note, efPercentBeforeStart: null });
       return note;
     }
 
@@ -3388,6 +3471,7 @@
 
     function getCurrentWebastoWatts(now = Date.now()) {
       if (!state.webastoRunning) return 0;
+      if (state.webastoStartTs && now < state.webastoStartTs) return 0;
       const mInfo = getWebastoModeInfo(state.webastoMode);
       const baseWatts = mInfo ? mInfo.watts : 18;
       // Перші 2 хв після старту працює свічка розжарювання (~105 Вт)
@@ -4353,7 +4437,7 @@
           <td style="white-space:nowrap;">${formatTs(item.ts)}</td>
           <td><strong>${esc(item.title)}</strong></td>
           <td>${esc(item.detail || '')}</td>
-          <td><button class="btn btn-ghost btn-danger" style="min-height:34px; padding:4px 8px;" onclick="deleteLog('${esc(item.id)}')">✕</button></td>
+          <td style="white-space:nowrap;">${['gen_start', 'gen_stop', 'webasto_start', 'webasto_stop'].includes(item.type) ? `<button class="btn btn-ghost" style="min-height:34px; padding:4px 8px; margin-right:4px;" onclick="openEditCycle('${esc(item.id)}')" title="Змінити час">✎</button>` : ''}<button class="btn btn-ghost btn-danger" style="min-height:34px; padding:4px 8px;" onclick="deleteLog('${esc(item.id)}')">✕</button></td>
         </tr>
       `).join('');
     }
@@ -4542,6 +4626,396 @@
       updateBrowserNotifBadge();
     }
 
+    // ===== РЕДАГУВАННЯ ЧАСУ ПОДІЙ І «ЗАПІЗНІЛІ» ДІЇ =====
+    function sortLogs() {
+      state.logs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function toLocalInput(ts) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+
+    function fromLocalInput(v) {
+      if (!v) return null;
+      const t = new Date(v).getTime();
+      return isNaN(t) ? null : t;
+    }
+
+    let timeModalCfg = null;
+
+    function openTimeModal(cfg) {
+      timeModalCfg = cfg;
+      const el = id => document.getElementById(id);
+      el('timeModalTitle').textContent = cfg.title;
+      el('timeModalNote').textContent = cfg.note || '';
+      el('timeModalLabel1').textContent = cfg.label1;
+      el('timeModalInput1').value = toLocalInput(cfg.ts1);
+      el('timeModalInput1').max = toLocalInput(Date.now());
+      const r2 = el('timeModalRow2');
+      if (cfg.label2) {
+        r2.style.display = '';
+        el('timeModalLabel2').textContent = cfg.label2;
+        el('timeModalInput2').value = toLocalInput(cfg.ts2);
+        el('timeModalInput2').max = toLocalInput(Date.now());
+      } else {
+        r2.style.display = 'none';
+      }
+      const rp = el('timeModalRowPct');
+      if (cfg.labelPct) {
+        rp.style.display = '';
+        el('timeModalLabelPct').textContent = cfg.labelPct;
+        el('timeModalInputPct').value = '';
+      } else {
+        rp.style.display = 'none';
+      }
+      el('timeModalError').textContent = '';
+      el('timeModal').classList.add('open');
+    }
+
+    function closeTimeModal() {
+      const m = document.getElementById('timeModal');
+      if (m) m.classList.remove('open');
+      timeModalCfg = null;
+    }
+
+    function confirmTimeModal() {
+      const cfg = timeModalCfg;
+      if (!cfg) return;
+      const el = id => document.getElementById(id);
+      const setErr = msg => { el('timeModalError').textContent = msg; };
+      const t1 = fromLocalInput(el('timeModalInput1').value);
+      const t2 = cfg.label2 ? fromLocalInput(el('timeModalInput2').value) : null;
+      if (t1 === null || (cfg.label2 && t2 === null)) { setErr('Вкажіть коректні дату й час'); return; }
+      let pct = null;
+      if (cfg.labelPct) {
+        const raw = el('timeModalInputPct').value;
+        if (raw !== '') {
+          const v = parseFloat(raw);
+          if (isNaN(v) || v < 0 || v > 100) { setErr('% має бути від 0 до 100'); return; }
+          pct = Math.round(v);
+        }
+      }
+      const err = cfg.onConfirm(t1, t2, pct);
+      if (err) { setErr(err); return; }
+      closeTimeModal();
+    }
+
+    function lastStopTs(device) {
+      const type = device === 'gen' ? 'gen_stop' : 'webasto_stop';
+      return state.logs.filter(l => l.type === type).reduce((m, l) => Math.max(m, l.ts || 0), 0);
+    }
+
+    function validateLate(kind, ts, now = Date.now()) {
+      if (ts > now + 60000) return 'Час не може бути в майбутньому';
+      if (kind === 'gen_stop') {
+        if (!state.genRunning || !state.genStartTs) return 'Генератор зараз не працює';
+        if (ts <= state.genStartTs + 60000) return `Вимкнення має бути пізніше за запуск (${formatTs(state.genStartTs)})`;
+      } else if (kind === 'gen_start') {
+        if (state.genRunning) return 'Генератор уже працює';
+        const last = lastStopTs('gen');
+        if (ts <= last) return `Запуск має бути пізніше за попереднє вимкнення (${formatTs(last)})`;
+      } else if (kind === 'web_stop') {
+        if (!state.webastoRunning || !state.webastoStartTs) return 'Вебаста зараз не працює';
+        if (ts <= state.webastoStartTs + 60000) return `Вимкнення має бути пізніше за запуск (${formatTs(state.webastoStartTs)})`;
+      } else if (kind === 'web_start') {
+        if (state.webastoRunning) return 'Вебаста вже працює';
+        const last = lastStopTs('webasto');
+        if (ts <= last) return `Запуск має бути пізніше за попереднє вимкнення (${formatTs(last)})`;
+      }
+      return '';
+    }
+
+    function lateGenStart() {
+      ensureAudioContext();
+      if (state.genRunning) { showToast('Генератор уже працює. Щоб виправити час запуску, натисніть ✎ у журналі'); return; }
+      openTimeModal({
+        title: '🕒 Увімкнув раніше',
+        note: 'Вкажіть, коли генератор було фактично увімкнено. Програма перерахує таймери, пальне та % EcoFlow так, ніби ви натиснули вчасно.',
+        label1: 'Час запуску', ts1: Date.now(),
+        labelPct: 'Реальний % EcoFlow на той момент (необов’язково)',
+        onConfirm: (ts, _t2, pct) => {
+          const e = validateLate('gen_start', ts);
+          if (e) return e;
+          startGenerator({ ts, pct });
+          return '';
+        }
+      });
+    }
+
+    function lateGenStop() {
+      ensureAudioContext();
+      if (!state.genRunning) { showToast('Генератор зараз не працює'); return; }
+      openTimeModal({
+        title: '🕒 Вимкнув раніше',
+        note: 'Вкажіть, коли генератор було фактично вимкнено. Таймер EcoFlow рахуватиметься від цього часу.',
+        label1: 'Час вимкнення', ts1: Date.now(),
+        labelPct: 'Реальний % EcoFlow на той момент (необов’язково)',
+        onConfirm: (ts, _t2, pct) => {
+          const e = validateLate('gen_stop', ts);
+          if (e) return e;
+          stopGenerator({ ts, pct });
+          return '';
+        }
+      });
+    }
+
+    function lateWebStart() {
+      ensureAudioContext();
+      if (state.webastoRunning) { showToast('Вебаста вже працює. Щоб виправити час запуску, натисніть ✎ у журналі'); return; }
+      openTimeModal({
+        title: '🕒 Увімкнув раніше',
+        note: `Вкажіть, коли Вебасту було фактично увімкнено (режим ${state.webastoMode}).`,
+        label1: 'Час запуску', ts1: Date.now(),
+        onConfirm: ts => {
+          const e = validateLate('web_start', ts);
+          if (e) return e;
+          startWebasto({ ts });
+          return '';
+        }
+      });
+    }
+
+    function lateWebStop() {
+      ensureAudioContext();
+      if (!state.webastoRunning) { showToast('Вебаста зараз не працює'); return; }
+      openTimeModal({
+        title: '🕒 Вимкнув раніше',
+        note: 'Вкажіть, коли Вебасту було фактично вимкнено. Таймер простою рахуватиметься від цього часу.',
+        label1: 'Час вимкнення', ts1: Date.now(),
+        onConfirm: ts => {
+          const e = validateLate('web_stop', ts);
+          if (e) return e;
+          stopWebasto({ ts });
+          return '';
+        }
+      });
+    }
+
+    // Цикл = запуск + (вимкнення). Будуємо з журналу.
+    function buildCycles(device) {
+      const startType = device === 'gen' ? 'gen_start' : 'webasto_start';
+      const stopType = device === 'gen' ? 'gen_stop' : 'webasto_stop';
+      const evs = state.logs
+        .filter(l => l.type === startType || l.type === stopType)
+        .slice()
+        .sort((a, b) => a.ts - b.ts);
+      const cycles = [];
+      let cur = null;
+      evs.forEach(l => {
+        if (l.type === startType) {
+          if (cur) cycles.push(cur);
+          cur = { start: l, stop: null };
+        } else if (cur) {
+          cur.stop = l;
+          cycles.push(cur);
+          cur = null;
+        } else {
+          cycles.push({ start: null, stop: l });
+        }
+      });
+      if (cur) cycles.push(cur);
+      return cycles;
+    }
+
+    function calcSegStats(segs) {
+      const modeTotalsMs = {};
+      let fuel = 0;
+      let wh = 7.0;
+      segs.forEach(seg => {
+        const dur = Math.max(0, seg.endTs - seg.startTs);
+        modeTotalsMs[seg.mode] = (modeTotalsMs[seg.mode] || 0) + dur;
+        const mi = getWebastoModeInfo(seg.mode);
+        fuel += (dur / 3600000) * (mi ? mi.normRate : 0.25);
+        wh += (dur / 3600000) * (mi ? mi.watts : 18);
+      });
+      return { modeTotalsMs, fuel, wh };
+    }
+
+    function normalizeSegments(segs, from, to) {
+      const out = segs
+        .map(s => ({ ...s }))
+        .filter(s => s.endTs > from && s.startTs < to)
+        .map(s => ({ ...s, startTs: Math.max(s.startTs, from), endTs: Math.min(s.endTs, to) }));
+      if (!out.length) return [];
+      out[0].startTs = from;
+      out[out.length - 1].endTs = to;
+      return out;
+    }
+
+    function recomputeLastBurnOff() {
+      const targetMs = (Math.max(10, Number(state.settings.burnOffTargetMinutes) || 15)) * 60000;
+      let last = null;
+      state.logs.forEach(l => {
+        if (l.type === 'webasto_stop' && Array.isArray(l.segments)) {
+          let hi = 0;
+          l.segments.forEach(s => {
+            if (s.mode === 'P-05' || s.mode === 'P-06') hi += Math.max(0, (s.endTs || 0) - (s.startTs || 0));
+          });
+          if (hi >= targetMs && (!last || l.ts > last)) last = l.ts;
+        }
+      });
+      state.lastBurnOffTs = last;
+    }
+
+    function applyGenCycleEdit(cycle, newStart, newStop, next) {
+      const stats = computeLearnedStats();
+      const rate = stats.genFuelRate || state.settings.defaultGenRate || 0.8;
+      const sl = cycle.start;
+      const el = cycle.stop;
+      const oldStart = sl.ts;
+      sl.ts = newStart;
+      sl.startHour = new Date(newStart).getHours();
+      sl.startMinuteOfDay = sl.startHour * 60 + new Date(newStart).getMinutes();
+      if (typeof sl.efCycleMs === 'number' && sl.efCycleMs > 0) sl.efCycleMs = Math.max(0, sl.efCycleMs + (newStart - oldStart));
+      if (!String(sl.detail || '').includes('час змінено вручну')) sl.detail = (sl.detail || '') + ' · час змінено вручну';
+      if (!el) {
+        state.genStartTs = newStart;
+        if (state.efChargeAnchor && state.efChargeAnchor.ts < newStart) state.efChargeAnchor = null;
+        return;
+      }
+      const oldStop = el.ts;
+      const oldDur = Number(el.durationMs) || 0;
+      const newDur = Math.max(0, newStop - newStart);
+      const dDur = newDur - oldDur;
+      el.ts = newStop;
+      el.durationMs = newDur;
+      if (typeof el.chargeDurationMs === 'number') el.chargeDurationMs = newDur;
+      el.startHour = sl.startHour;
+      state.genTotalMs = Math.max(0, (Number(state.genTotalMs) || 0) + dDur);
+      if (typeof state.genFuelLiters === 'number') {
+        state.genFuelLiters = Math.max(0, +(state.genFuelLiters - (dDur / 3600000) * rate).toFixed(2));
+      }
+      const moved = Math.abs(newStop - oldStop) > 120000 || Math.abs(dDur) > 120000;
+      const wasMeasured = !!el.efEndMeasured;
+      if (wasMeasured && moved) {
+        el.efEndMeasured = false;
+        el.chargePctPerH = null;
+      }
+      if (!el.efEndMeasured && typeof el.efPercentBeforeStart === 'number') {
+        const prm = { ...chargeSimParams(newStop), webW: 0 };
+        const end = Math.round(simulateCharge(el.efPercentBeforeStart, newDur / 3600000, prm));
+        el.efPercentAtStop = end;
+        if (!el.fuelOut) el.title = `Вимкнено генератор (EcoFlow ~${end}%) → старт таймера EcoFlow`;
+      }
+      el.detail = `Заряджало EcoFlow: ${formatDuration(newDur)} (${formatHoursShort(newDur / 3600000)}). Час змінено вручну${wasMeasured && moved ? '; виміряний % прив’язаний до старого часу й у навчанні не враховується' : ''}.`;
+      if (state.efTimerRunning && Math.abs((state.efStartTs || 0) - oldStop) < 3000) {
+        state.efStartTs = newStop;
+        state.efLastGenStopTs = newStop;
+        state.lastEfChargeMs = newDur;
+        if (Math.abs((state.efReferenceTs || 0) - oldStop) < 3000 && typeof el.efPercentAtStop === 'number') {
+          state.efReferenceTs = newStop;
+          state.efReferenceSoc = el.efPercentAtStop;
+          state.lastEfEndPercent = el.efPercentAtStop;
+          state.efRefIsMeasured = !!el.efEndMeasured;
+        }
+      }
+      if (next && next.start && typeof next.start.efCycleMs === 'number' && next.start.efCycleMs > 0) {
+        next.start.efCycleMs = Math.max(0, next.start.efCycleMs - (newStop - oldStop));
+      }
+    }
+
+    function applyWebCycleEdit(cycle, newStart, newStop, next) {
+      const sl = cycle.start;
+      const el = cycle.stop;
+      const oldStart = sl.ts;
+      sl.ts = newStart;
+      sl.startHour = new Date(newStart).getHours();
+      sl.startMinuteOfDay = sl.startHour * 60 + new Date(newStart).getMinutes();
+      if (typeof sl.idleDurationMs === 'number' && sl.idleDurationMs > 0) sl.idleDurationMs = Math.max(0, sl.idleDurationMs + (newStart - oldStart));
+      if (!String(sl.detail || '').includes('час змінено вручну')) sl.detail = (sl.detail || '') + ' · час змінено вручну';
+      if (!el) {
+        state.webastoStartTs = newStart;
+        const segs = (state.webastoModeSegments || [])
+          .filter(s => s.endTs > newStart)
+          .map(s => ({ ...s, startTs: Math.max(s.startTs, newStart) }));
+        if (segs.length) segs[0].startTs = newStart;
+        state.webastoModeSegments = segs;
+        if (!segs.length) state.webastoModeStartTs = newStart;
+        return;
+      }
+      const oldStop = el.ts;
+      const oldSegs = Array.isArray(el.segments) ? el.segments : [];
+      const oldDur = Number(el.durationMs) || 0;
+      const oldStats = calcSegStats(oldSegs);
+      let segs = normalizeSegments(oldSegs, newStart, newStop);
+      if (!segs.length) segs = [{ mode: sl.mode || state.webastoMode, startTs: newStart, endTs: newStop }];
+      const st = calcSegStats(segs);
+      const newDur = newStop - newStart;
+      el.ts = newStop;
+      el.durationMs = newDur;
+      el.segments = segs;
+      el.modeTotalsMs = st.modeTotalsMs;
+      el.fuelUsed = +st.fuel.toFixed(3);
+      el.webastoWh = +st.wh.toFixed(1);
+      el.endHour = new Date(newStop).getHours();
+      state.webTotalMs = Math.max(0, (Number(state.webTotalMs) || 0) + (newDur - oldDur));
+      if (typeof state.webastoFuelLiters === 'number') {
+        state.webastoFuelLiters = Math.max(0, +(state.webastoFuelLiters + (oldStats.fuel - st.fuel)).toFixed(2));
+      }
+      const breakdown = Object.entries(st.modeTotalsMs).map(([k, v]) => `${k}: ${formatDuration(v)}`).join(', ');
+      el.detail = `Разом: ${formatDuration(newDur)}${breakdown ? ' · ' + breakdown : ''} · ~${st.fuel.toFixed(2)} л дизелю · ~${Math.round(st.wh)} Вт·год з EcoFlow · час змінено вручну`;
+      if (state.webastoIdleRunning && Math.abs((state.webastoIdleStartTs || 0) - oldStop) < 3000) state.webastoIdleStartTs = newStop;
+      if (next && next.start && typeof next.start.idleDurationMs === 'number' && next.start.idleDurationMs > 0) {
+        next.start.idleDurationMs = Math.max(0, next.start.idleDurationMs - (newStop - oldStop));
+      }
+      recomputeLastBurnOff();
+    }
+
+    // Повертає текст помилки або '' якщо зміну застосовано
+    function editCycleById(logId, newStart, newStop) {
+      const log = state.logs.find(l => l.id === logId);
+      if (!log) return 'Запис не знайдено';
+      const device = String(log.type).startsWith('gen_') ? 'gen' : 'webasto';
+      const cycles = buildCycles(device);
+      const idx = cycles.findIndex(c => (c.start && c.start.id === logId) || (c.stop && c.stop.id === logId));
+      if (idx < 0) return 'Не вдалося знайти цикл';
+      const cycle = cycles[idx];
+      if (!cycle.start) return 'Для цього запису немає пари «запуск» — змінити час не можна';
+      const now = Date.now();
+      const running = !cycle.stop && (device === 'gen' ? state.genRunning : state.webastoRunning);
+      if (!cycle.stop && !running) return 'Цикл не завершений. Спершу вкажіть вимкнення кнопкою «Вимкнув раніше»';
+      if (newStart > now + 60000) return 'Час запуску не може бути в майбутньому';
+      const prev = idx > 0 ? cycles[idx - 1] : null;
+      const next = idx < cycles.length - 1 ? cycles[idx + 1] : null;
+      const prevEnd = prev && prev.stop ? prev.stop.ts : 0;
+      if (newStart <= prevEnd) return `Запуск має бути пізніше за попереднє вимкнення (${formatTs(prevEnd)})`;
+      if (cycle.stop) {
+        if (newStop === null || newStop === undefined) return 'Вкажіть час вимкнення';
+        if (newStop > now + 60000) return 'Час вимкнення не може бути в майбутньому';
+        if (newStop < newStart + 60000) return 'Вимкнення має бути пізніше за запуск щонайменше на 1 хв';
+        if (next && next.start && newStop >= next.start.ts) return `Вимкнення має бути раніше за наступний запуск (${formatTs(next.start.ts)})`;
+      }
+      if (device === 'gen') applyGenCycleEdit(cycle, newStart, newStop, next);
+      else applyWebCycleEdit(cycle, newStart, newStop, next);
+      sortLogs();
+      saveState();
+      renderAll();
+      showToast('Час змінено, розрахунки оновлено');
+      return '';
+    }
+
+    function openEditCycle(logId) {
+      ensureAudioContext();
+      const log = state.logs.find(l => l.id === logId);
+      if (!log) return;
+      const device = String(log.type).startsWith('gen_') ? 'gen' : 'webasto';
+      const cycle = buildCycles(device).find(c => (c.start && c.start.id === logId) || (c.stop && c.stop.id === logId));
+      if (!cycle || !cycle.start) { showToast('Для цього запису немає пари «запуск» — змінити час не можна'); return; }
+      const hasStop = !!cycle.stop;
+      openTimeModal({
+        title: device === 'gen' ? '✎ Змінити час циклу генератора' : '✎ Змінити час циклу Вебасти',
+        note: hasStop
+          ? 'Змініть час запуску та/або вимкнення. Тривалість, пальне, мотогодини, % EcoFlow і навчання буде перераховано. Якщо при вимкненні був введений реальний %, а час змінюється, цей % у навчанні більше не враховується.'
+          : 'Цикл ще триває: можна змінити лише час запуску.',
+        label1: 'Час запуску', ts1: cycle.start.ts,
+        label2: hasStop ? 'Час вимкнення' : '', ts2: hasStop ? cycle.stop.ts : null,
+        onConfirm: (t1, t2) => editCycleById(logId, t1, t2)
+      });
+    }
+
     // ===== ВЕРСІЯ, ЩО НОВОГО, ПОДІЛИТИСЯ =====
     function renderVersion() {
       const chip = document.getElementById('appVerChip');
@@ -4609,7 +5083,7 @@
         if (input && input.focus) input.focus();
         return;
       }
-      const title = 'БАРС · Енерго- і тепло-асистент';
+      const title = '"БАРС" · Енерго Тепло Асистент';
       const text = `${title} — нагадувач для генератора, EcoFlow і Вебасти (працює офлайн).\nВстановлення на Android: відкрийте посилання в Chrome → меню ⋮ → «Встановити застосунок».`;
       if (navigator.share) {
         try {

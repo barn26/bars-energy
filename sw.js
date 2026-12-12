@@ -1,5 +1,5 @@
 // БАРС · Service Worker: офлайн-кеш + push + обробка сповіщень
-const CACHE = 'bars-energy-heat-v5';
+const CACHE = 'bars-energy-heat-v6';
 const CONFIG_CACHE = 'bars-config';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
