@@ -734,6 +734,33 @@
     }
     .brand-title small { font-size: 0.74em; letter-spacing: 0.3px; }
 
+    .jday {
+      margin-bottom: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      background: rgba(9, 13, 22, 0.6);
+      overflow: hidden;
+    }
+
+    .jday-head {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.7);
+      border: none;
+      color: var(--text);
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .jday-head .muted { font-weight: 500; text-align: right; }
+    .jday .table-wrap { border: none; border-radius: 0; }
+
     .ver-chip {
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(34, 211, 238, 0.35);
@@ -1166,19 +1193,7 @@
             <input type="search" id="journalSearchInput" oninput="renderJournalAndStats()" placeholder="Пошук у журналі (P-06, 80%, мастило, заправка...)" style="flex:1; min-width:180px; padding:7px 10px; font-size:0.84rem;" />
             <button class="chip-btn" onclick="resetJournalFilters()">Скинути</button>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Час</th>
-                  <th>Подія</th>
-                  <th>Деталі / Тривалість</th>
-                  <th>Дія</th>
-                </tr>
-              </thead>
-              <tbody id="journalBody"></tbody>
-            </table>
-          </div>
+          <div id="journalDays"></div>
         </div>
       </div>
     </section>
@@ -1319,6 +1334,14 @@
           <div>
             <label class="muted small">Після якого % EcoFlow починає заряджатися повільніше (зазвичай 80–90)</label>
             <input type="number" id="cfgEfChargeKnee" min="50" max="98" step="1" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Початок «дня» для звичок Вебасти (год:хв)</label>
+            <input type="time" id="cfgDayStart" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted small">Початок «ночі» для звичок Вебасти (год:хв)</label>
+            <input type="time" id="cfgNightStart" style="width:100%; margin-top:4px;" />
           </div>
         </div>
         <div class="inline-form" style="margin-top:12px;">
@@ -1476,8 +1499,9 @@
           <summary>7. 🧠 Як програма вчиться</summary>
           <ul>
             <li>Запам'ятовує, з якого % ви зазвичай запускаєте і вимикаєте гену, і нагадує при наближенні до цього %.</li>
-            <li>Звички запуску Вебасти шукає у 3-годинних вікнах (до трьох, наприклад ранок і вечір). Для генератора час доби не важливий — він вчиться за відсотками EcoFlow (плитка «Навчання генератора» у «Журналі» показує, скільки вимірювань уже зібрано).</li>
+            <li>Звички запуску Вебасти шукає окремо для дня й ночі — до трьох 3-годинних вікон у кожній частині (межі дня й ночі задаються в «Дані»). Для генератора час доби не важливий — він вчиться за відсотками EcoFlow (плитка «Навчання генератора» у «Журналі» показує, скільки вимірювань уже зібрано).</li>
             <li>Калібрує розряд та зарядку за вашими реальними %.</li>
+            <li>У «Журналі» події згруповано по днях: сьогодні розгорнуто, попередні дні — по тапу на дату.</li>
             <li>Результати дивіться у вкладці <b>«Журнал»</b> → «Чого навчилася програма». Для навчання потрібно кілька циклів (налаштування «Мінімум повторів»).</li>
           </ul>
         </details>
@@ -1618,9 +1642,16 @@
     const MAX_LOGS = 1000;
 
     // Версія та історія змін (нові записи додавайте ЗВЕРХУ; кожна зміна = нова версія)
-    const APP_VERSION = 'v1.5';
+    const APP_VERSION = 'v1.6';
     const APP_DATE = '12.12.2026';
     const CHANGELOG = [
+      {
+        v: 'v1.6', date: '12.12.2026',
+        items: [
+          'Звички Вебасти окремо для дня й ночі: до 3 вікон по 3 години в кожній частині (межі задаються в «Дані»)',
+          'Журнал подій згруповано по днях: сьогодні розгорнуто, попередні дні згорнуті; на заголовку дня — кількість подій і підсумок роботи'
+        ]
+      },
       {
         v: 'v1.5', date: '12.12.2026',
         items: [
@@ -1751,6 +1782,8 @@
           webastoTankLiters: 10,
           efChargePowerW: 600,
           efChargeKneePct: 80,
+          dayStartTime: '08:00',
+          nightStartTime: '20:00',
           efRemindHours: 4.0,
           efCapacityWh: 1024,
           efBaseLoadW: 45,
@@ -2676,6 +2709,40 @@
         };
       };
 
+      // Звички Вебасти окремо для дня і ночі (до 3 вікон по 3 год у кожній частині)
+      const hmToMin = (str, fb) => {
+        if (!str || typeof str !== 'string' || !str.includes(':')) return fb;
+        const p = str.split(':').map(Number);
+        return (isNaN(p[0]) || isNaN(p[1])) ? fb : p[0] * 60 + p[1];
+      };
+      const dayStartM = hmToMin(state.settings.dayStartTime, 8 * 60);
+      let nightStartM = hmToMin(state.settings.nightStartTime, 20 * 60);
+      if (nightStartM === dayStartM) nightStartM = (dayStartM + 720) % 1440;
+      const inPart = (m, from, to) => {
+        const x = ((Number(m) % 1440) + 1440) % 1440;
+        return from < to ? (x >= from && x < to) : (x >= from || x < to);
+      };
+      const webHabitByPart = (arr) => {
+        if (!arr.length) return null;
+        const mk = (from, to) => {
+          const part = arr.filter(m => inPart(m, from, to));
+          if (!part.length) return { windows: [], total: 0, confirmed: false, best: null, from, to };
+          const g = bestWindows(part, 3);
+          g.windows.forEach(w => {
+            const distToEnd = ((((to - w.startMin) % 1440) + 1440) % 1440) || 1440;
+            if (distToEnd < w.lenMin) {
+              w.lenMin = distToEnd;
+              w.label = `${fmtMinHM(w.startMin)}–${fmtMinHM(w.startMin + w.lenMin)}`;
+            }
+          });
+          return { ...g, from, to };
+        };
+        const day = mk(dayStartM, nightStartM);
+        const night = mk(nightStartM, dayStartM);
+        const windows = day.windows.map(w => ({ ...w, part: 'day' })).concat(night.windows.map(w => ({ ...w, part: 'night' })));
+        return { day, night, windows, total: arr.length, confirmed: windows.length > 0 };
+      };
+
       // Навчання за відсотками (лише з реальних значень, які вводив користувач)
       const minRepPct = state.settings.minRepeats || 3;
       const avgOf = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -2722,7 +2789,7 @@
         lastEndPct,
         socCount: socEntries.length,
         genFuelRate: state.settings.defaultGenRate,
-        webHabit: bestWindows(webStartMins),
+        webHabit: webHabitByPart(webStartMins),
         typicalStartPct,
         typicalStopPct,
         avgChargePctPerH,
@@ -4366,6 +4433,11 @@
       const efCapStat = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
       const baseWStat = Math.max(0, Number(state.settings.efBaseLoadW) || 0);
       const kStat = Math.max(0.3, Math.min(3, Number(state.efCalibK) || 1));
+      const winText = g => {
+        if (!g || !g.total) return 'запусків ще немає';
+        if (g.confirmed) return `${g.windows.map(w => `${w.label} (${w.count})`).join(' · ')} з ${g.total}`;
+        return `ще мало даних (найщільніше ${g.best.label}: ${g.best.count} з ${g.total})`;
+      };
       const needLearn = state.settings.minRepeats || 3;
       const learnLine = (val, n) => (val !== null ? `~${val}% (за ${n})` : `навчається (${n} з ${needLearn})`);
       const drainFor = w => (((baseWStat + w) * kStat) / efCapStat * 100).toFixed(1);
@@ -4388,9 +4460,10 @@
           <div class="muted small">Запуск: ${learnLine(stats.typicalStartPct, stats.startPctCount)} · Вимкнення: ${learnLine(stats.typicalStopPct, stats.stopPctCount)} · Зарядка: ${stats.avgChargePctPerH !== null ? '+' + stats.avgChargePctPerH + '%/год (' + stats.chargeRateCount + ' вим.)' : 'ще не виміряно'}. ${(stats.typicalStartPct !== null && stats.typicalStopPct !== null) ? 'Нагадування працюють за відсотками.' : 'Поки діє запасний розрахунок за часом.'}${stats.stopPctCount < needLearn ? ' Щоб навчилось вимкнення — вводьте реальний % перед «⏹ Вимкнути Гена».' : ''}</div>
         </div>
         <div class="pill-stat">
-          <div class="muted small">Звички запуску Вебасти (вікна по 3 год)</div>
-          <div class="num" style="font-size:${stats.webHabit && stats.webHabit.windows.length > 1 ? '0.95rem' : '1.2rem'};">${stats.webHabit ? (stats.webHabit.confirmed ? stats.webHabit.windows.map(w => w.label).join(' · ') : 'Ще мало даних') : '—'}</div>
-          <div class="muted small">${stats.webHabit ? (stats.webHabit.confirmed ? `Запусків у вікнах: ${stats.webHabit.windows.map(w => w.count).join(' + ')} з ${stats.webHabit.total}` : `Найщільніше вікно (${stats.webHabit.best.label}): ${stats.webHabit.best.count} з ${stats.webHabit.total}. Потрібно ≥${state.settings.minRepeats} у вікні і ≥20% від усіх`) : 'Ще накопичується'}</div>
+          <div class="muted small">🔥 Звички запуску Вебасти (вікна по 3 год)</div>
+          <div class="small" style="margin-top:4px; color:#e2e8f0;"><b>☀️ День</b> ${stats.webHabit ? '(' + fmtMinHM(stats.webHabit.day.from) + '–' + fmtMinHM(stats.webHabit.day.to) + ')' : ''}: ${stats.webHabit ? winText(stats.webHabit.day) : 'ще накопичується'}</div>
+          <div class="small" style="margin-top:3px; color:#e2e8f0;"><b>🌙 Ніч</b> ${stats.webHabit ? '(' + fmtMinHM(stats.webHabit.night.from) + '–' + fmtMinHM(stats.webHabit.night.to) + ')' : ''}: ${stats.webHabit ? winText(stats.webHabit.night) : 'ще накопичується'}</div>
+          <div class="muted small" style="margin-top:4px;">До 3 вікон у кожній частині. Вікно: ≥${state.settings.minRepeats} запусків і ≥20% запусків цієї частини доби. Межі дня й ночі — в «Дані».</div>
         </div>
         <div class="pill-stat">
           <div class="muted small">⚡ Зарядка від гени (% на годину)</div>
@@ -4422,24 +4495,53 @@
         return true;
       });
 
-      const tbody = document.getElementById('journalBody');
+      const wrap = document.getElementById('journalDays');
+      if (!wrap) return;
       if (!state.logs.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="muted">Журнал поки порожній. Запустіть генератор або Вебасту на вкладці «Пульт».</td></tr>';
+        wrap.innerHTML = '<div class="muted small" style="padding:8px;">Журнал поки порожній. Запустіть генератор або Вебасту на вкладці «Пульт».</div>';
         return;
       }
       if (!filteredLogs.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="muted">За обраним фільтром або запитом записів не знайдено.</td></tr>';
+        wrap.innerHTML = '<div class="muted small" style="padding:8px;">За обраним фільтром або запитом записів не знайдено.</div>';
         return;
       }
 
-      tbody.innerHTML = filteredLogs.map(item => `
+      const rowHtml = item => `
         <tr>
-          <td style="white-space:nowrap;">${formatTs(item.ts)}</td>
+          <td style="white-space:nowrap;">${new Date(item.ts).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
           <td><strong>${esc(item.title)}</strong></td>
           <td>${esc(item.detail || '')}</td>
           <td style="white-space:nowrap;">${['gen_start', 'gen_stop', 'webasto_start', 'webasto_stop'].includes(item.type) ? `<button class="btn btn-ghost" style="min-height:34px; padding:4px 8px; margin-right:4px;" onclick="openEditCycle('${esc(item.id)}')" title="Змінити час">✎</button>` : ''}<button class="btn btn-ghost btn-danger" style="min-height:34px; padding:4px 8px;" onclick="deleteLog('${esc(item.id)}')">✕</button></td>
-        </tr>
-      `).join('');
+        </tr>`;
+
+      const groups = [];
+      const byKey = {};
+      filteredLogs.forEach(item => {
+        const k = dayKeyOf(item.ts);
+        if (!byKey[k]) { byKey[k] = { key: k, ts: item.ts, items: [] }; groups.push(byKey[k]); }
+        byKey[k].items.push(item);
+      });
+      const todayK = dayKeyOf(now);
+      const yestK = dayKeyOf(now - 86400000);
+
+      wrap.innerHTML = groups.map(g => {
+        const open = journalDayOpen[g.key] !== undefined ? journalDayOpen[g.key] : journalDayDefaultOpen(g.key);
+        const d = new Date(g.ts);
+        const dateStr = d.toLocaleDateString('uk-UA');
+        const wd = d.toLocaleDateString('uk-UA', { weekday: 'short' });
+        const label = g.key === todayK ? `Сьогодні · ${dateStr}` : (g.key === yestK ? `Вчора · ${dateStr}` : `${dateStr} (${wd})`);
+        let genMs = 0;
+        let webMs = 0;
+        g.items.forEach(it => {
+          if (it.type === 'gen_stop' && typeof it.durationMs === 'number') genMs += it.durationMs;
+          if (it.type === 'webasto_stop' && typeof it.durationMs === 'number') webMs += it.durationMs;
+        });
+        const totals = [genMs > 0 ? `⚡ ${formatHoursShort(genMs / 3600000)}` : '', webMs > 0 ? `🔥 ${formatHoursShort(webMs / 3600000)}` : ''].filter(Boolean).join(' · ');
+        const body = open
+          ? `<div class="table-wrap"><table><thead><tr><th>Час</th><th>Подія</th><th>Деталі / Тривалість</th><th>Дія</th></tr></thead><tbody>${g.items.map(rowHtml).join('')}</tbody></table></div>`
+          : '';
+        return `<div class="jday"><button class="jday-head" onclick="toggleJournalDay('${g.key}')"><span>${open ? '▾' : '▸'} ${esc(label)}</span><span class="muted small">${g.items.length} под.${totals ? ' · ' + totals : ''}</span></button>${body}</div>`;
+      }).join('');
     }
 
     function deleteLog(id) {
@@ -4537,6 +4639,8 @@
       document.getElementById('cfgWebastoTankLiters').value = state.settings.webastoTankLiters ?? 10;
       document.getElementById('cfgEfChargePowerW').value = state.settings.efChargePowerW ?? 600;
       document.getElementById('cfgEfChargeKnee').value = state.settings.efChargeKneePct ?? 80;
+      document.getElementById('cfgDayStart').value = state.settings.dayStartTime || '08:00';
+      document.getElementById('cfgNightStart').value = state.settings.nightStartTime || '20:00';
       document.getElementById('cfgPushWorkerUrl').value = state.settings.pushWorkerUrl || '';
       document.getElementById('cfgPushToken').value = state.settings.pushToken || '';
       document.getElementById('cfgShareUrl').value = state.settings.shareUrl || '';
@@ -4569,6 +4673,8 @@
       state.settings.webastoTankLiters = Math.max(1, parseFloat(document.getElementById('cfgWebastoTankLiters').value) || 10);
       state.settings.efChargePowerW = Math.max(100, parseInt(document.getElementById('cfgEfChargePowerW').value, 10) || 600);
       state.settings.efChargeKneePct = Math.min(98, Math.max(50, parseInt(document.getElementById('cfgEfChargeKnee').value, 10) || 80));
+      state.settings.dayStartTime = document.getElementById('cfgDayStart').value || '08:00';
+      state.settings.nightStartTime = document.getElementById('cfgNightStart').value || '20:00';
 
       lastNotifiedSignature = '';
       saveState();
@@ -4624,6 +4730,34 @@
       renderJournalAndStats();
       applyCollapsedCards();
       updateBrowserNotifBadge();
+    }
+
+    // ===== ЖУРНАЛ: групування по днях =====
+    let journalDayOpen = {};
+
+    function dayKeyOf(ts) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function fmtMinHM(m) {
+      const x = ((Math.round(m) % 1440) + 1440) % 1440;
+      return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+    }
+
+    function journalSearchActive() {
+      const el = document.getElementById('journalSearchInput');
+      return !!(el && String(el.value || '').trim());
+    }
+
+    function journalDayDefaultOpen(key) {
+      return key === dayKeyOf(Date.now()) || journalSearchActive();
+    }
+
+    function toggleJournalDay(key) {
+      const cur = journalDayOpen[key] !== undefined ? journalDayOpen[key] : journalDayDefaultOpen(key);
+      journalDayOpen[key] = !cur;
+      renderJournalAndStats();
     }
 
     // ===== РЕДАГУВАННЯ ЧАСУ ПОДІЙ І «ЗАПІЗНІЛІ» ДІЇ =====
