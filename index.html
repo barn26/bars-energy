@@ -1230,6 +1230,10 @@
               <input type="checkbox" id="cfgBrowserNotifEnabled" />
               <span>Системні сповіщення браузера (коли вкладка відкрита або у фоні)</span>
             </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="cfgStatusNotifEnabled" />
+              <span>Постійне тихе сповіщення зі статусом EcoFlow (залишок % і час до запуску гени)</span>
+            </label>
           </div>
           <div>
             <label class="muted small">Інтервал повтору звуку / нагадування (хвилин)</label>
@@ -1556,6 +1560,18 @@
         </details>
 
         <details class="help-sec">
+          <summary>13. 📌 Постійне сповіщення зі статусом EcoFlow</summary>
+          <ul>
+            <li>У шторці сповіщень висить одне тихе сповіщення (без звуку): <b>«🔋 Залишок EcoFlow ~32.3%»</b> і рядок <b>«Навантаження 181 Вт · до запуску гени ~1 год 5 хв»</b>. Під час зарядки: «⚡ Заряджається ~58.3%» і «До ~80%: 25 хв».</li>
+            <li>«До запуску гени» — це час до вашого типового % запуску (а поки програма не навчилась — до порогу низького заряду з «Дані»). Коли межу досягнуто, напис змінюється на «⚠️ час запускати гену».</li>
+            <li>Оновлюється саме: приблизно щопівхвилини, поки програма відкрита чи працює у фоні, і приблизно кожні 5 хв через push (потрібне підключення з пункту 8), коли програму закрито.</li>
+            <li>Вимкнути: «Дані» → «Звукові сигнали та сповіщення» → зніміть позначку «Постійне тихе сповіщення…» → «Зберегти налаштування».</li>
+            <li>Якщо змахнути сповіщення — воно повернеться, коли ви знову відкриєте програму.</li>
+          </ul>
+          <div class="help-note">Браузер не дозволяє зробити сповіщення «неприбираним», тому його можна змахнути. Відсоток — це розрахунок за моделлю: якщо після закриття програми навантаження змінилось (наприклад, увімкнули Вебасту), значення стане точним після наступного відкриття.</div>
+        </details>
+
+        <details class="help-sec">
           <summary>12. 🕒 Забули натиснути вчасно?</summary>
           <h4>Забули вимкнути або ввімкнути</h4>
           <ol>
@@ -1656,9 +1672,15 @@
     const MAX_LOGS = 1000;
 
     // Версія та історія змін (нові записи додавайте ЗВЕРХУ; кожна зміна = нова версія)
-    const APP_VERSION = 'v1.9';
+    const APP_VERSION = 'v2.0';
     const APP_DATE = '13.12.2026';
     const CHANGELOG = [
+      {
+        v: 'v2.0', date: '13.12.2026',
+        items: [
+          'Постійне тихе сповіщення зі статусом: «🔋 Залишок EcoFlow ~X%» і час до запуску гени; оновлюється само, також коли програму закрито (через push). Вимикається в «Дані»'
+        ]
+      },
       {
         v: 'v1.9', date: '13.12.2026',
         items: [
@@ -1840,7 +1862,8 @@
           pushWorkerUrl: '',
           pushToken: '',
           pushClientId: '',
-          shareUrl: ''
+          shareUrl: '',
+          statusNotifEnabled: true
         },
 
         logs: []
@@ -1891,6 +1914,7 @@
 
     function saveState() {
       if (typeof pushSyncSoon === 'function') pushSyncSoon();
+      if (typeof statusSoon === 'function') statusSoon();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
@@ -4440,6 +4464,7 @@
 
       renderHints(stats);
       processAlerts(stats, now);
+      statusTick(now);
     }
 
     function renderMemoTable() {
@@ -4730,6 +4755,7 @@
       document.getElementById('cfgSoundEnabled').checked = !!state.settings.soundEnabled;
       document.getElementById('cfgVibrationEnabled').checked = !!state.settings.vibrationEnabled;
       document.getElementById('cfgBrowserNotifEnabled').checked = !!state.settings.browserNotifEnabled;
+      document.getElementById('cfgStatusNotifEnabled').checked = state.settings.statusNotifEnabled !== false;
       document.getElementById('cfgAlertRepeatMin').value = state.settings.alertRepeatMin ?? 15;
       document.getElementById('cfgBurnOffIntervalHours').value = state.settings.burnOffIntervalHours ?? 24;
       document.getElementById('cfgBurnOffTargetMinutes').value = state.settings.burnOffTargetMinutes ?? 15;
@@ -4764,6 +4790,7 @@
       state.settings.soundEnabled = !!document.getElementById('cfgSoundEnabled').checked;
       state.settings.vibrationEnabled = !!document.getElementById('cfgVibrationEnabled').checked;
       state.settings.browserNotifEnabled = !!document.getElementById('cfgBrowserNotifEnabled').checked;
+      state.settings.statusNotifEnabled = !!document.getElementById('cfgStatusNotifEnabled').checked;
       state.settings.alertRepeatMin = Math.max(1, parseInt(document.getElementById('cfgAlertRepeatMin').value, 10) || 15);
       state.settings.burnOffIntervalHours = Math.max(6, parseInt(document.getElementById('cfgBurnOffIntervalHours').value, 10) || 24);
       state.settings.burnOffTargetMinutes = Math.max(10, parseInt(document.getElementById('cfgBurnOffTargetMinutes').value, 10) || 15);
@@ -4783,6 +4810,7 @@
 
       lastNotifiedSignature = '';
       saveState();
+      applyStatusSetting();
       renderAll();
       showToast('Налаштування збережено');
     }
@@ -5429,6 +5457,124 @@
       }
     }
 
+    // ===== ПОСТІЙНЕ СПОВІЩЕННЯ-СТАТУС (залишок % EcoFlow) =====
+    let statusPaused = false;
+    let statusLastKey = '';
+    let statusLastPostTs = 0;
+    let statusLastCheck = 0;
+    let statusSoonTimer = null;
+
+    // Знімок моделі: за ним і програма, і Cloudflare Worker (коли програму закрито) рахують поточний %
+    function computeStatusSnapshot(now = Date.now()) {
+      const stats = computeLearnedStats();
+      if (state.genRunning) {
+        const ce = computeEcoFlowChargeEta(stats, now);
+        if (!ce) return null;
+        const prm = chargeSimParams(now);
+        return {
+          mode: 'charge', soc: ce.estCurPct, ts: now,
+          P: prm.P, endF: prm.endF, knee: prm.knee, cap: prm.cap, webW: prm.webW,
+          target: stats.typicalStopPct !== null ? stats.typicalStopPct : 80
+        };
+      }
+      const ef = computeEcoFlowLoadAndSoc(stats, now);
+      if (typeof ef.estSoc !== 'number' || !(ef.totalLoadW > 0)) return null;
+      return {
+        mode: 'discharge', soc: ef.estSoc, ts: now, loadW: ef.totalLoadW, cap: ef.capWh,
+        target: stats.typicalStartPct !== null ? stats.typicalStartPct : (Number(state.settings.efLowSocAlert) || 20)
+      };
+    }
+
+    // Ті самі тексти, що й у Worker
+    function statusInfoFromSnapshot(s, now) {
+      if (!s) return null;
+      const hrs = Math.max(0, (now - s.ts) / 3600000);
+      if (s.mode === 'charge') {
+        const prm = { P: s.P, endF: s.endF, knee: s.knee, cap: s.cap, webW: s.webW || 0 };
+        const p = simulateCharge(s.soc, hrs, prm);
+        const tgt = s.target || 80;
+        return {
+          title: `⚡ Заряджається ~${p.toFixed(1)}%`,
+          body: p >= tgt - 0.05 ? `Досягнуто ~${tgt}% — можна вимикати гену` : `До ~${tgt}%: ${formatHoursShort(hoursToReach(p, tgt, prm))}`
+        };
+      }
+      const est = Math.max(0, s.soc - ((s.loadW * hrs) / s.cap) * 100);
+      const load = `Навантаження ${Math.round(s.loadW)} Вт`;
+      return {
+        title: `🔋 Залишок EcoFlow ~${est.toFixed(1)}%`,
+        body: est > s.target ? `${load} · до запуску гени ~${formatHoursShort((((est - s.target) / 100) * s.cap) / s.loadW)}` : `${load} · ⚠️ час запускати гену`
+      };
+    }
+
+    function computeStatusInfo(now = Date.now()) {
+      return statusInfoFromSnapshot(computeStatusSnapshot(now), now);
+    }
+
+    async function closeStatusNotification() {
+      statusLastKey = '';
+      try {
+        if (!('serviceWorker' in navigator)) return;
+        const reg = await navigator.serviceWorker.ready;
+        const list = await reg.getNotifications({ tag: 'bars-status' });
+        list.forEach(n => n.close());
+      } catch (e) {}
+    }
+
+    async function postStatusNotification(force = false) {
+      if (state.settings.statusNotifEnabled === false || statusPaused) return;
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      if (!('serviceWorker' in navigator)) return;
+      const now = Date.now();
+      const info = computeStatusInfo(now);
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        if (!info) { await closeStatusNotification(); return; }
+        const key = `${info.title}|${info.body}`;
+        if (!force && key === statusLastKey && now - statusLastPostTs < 10 * 60000) return;
+        statusLastKey = key;
+        statusLastPostTs = now;
+        await reg.showNotification(info.title, {
+          body: info.body,
+          tag: 'bars-status',
+          silent: true,
+          renotify: false,
+          requireInteraction: true,
+          icon: 'icon-192.png',
+          badge: 'icon-192.png',
+          data: { status: true }
+        });
+      } catch (e) {}
+    }
+
+    function statusTick(now) {
+      if (now - statusLastCheck < 30000) return;
+      statusLastCheck = now;
+      postStatusNotification(false);
+    }
+
+    function statusSoon() {
+      if (state.settings.statusNotifEnabled === false) return;
+      clearTimeout(statusSoonTimer);
+      statusSoonTimer = setTimeout(() => { postStatusNotification(true); }, 1200);
+    }
+
+    // Програму відкрито знову: повертаємо сповіщення (якщо його змахнули) і вмикаємо оновлення на сервері
+    function resumeStatus() {
+      statusPaused = false;
+      postStatusNotification(true);
+      if (typeof pushSync === 'function') pushSync(true);
+    }
+
+    function applyStatusSetting() {
+      if (state.settings.statusNotifEnabled !== false) {
+        statusPaused = false;
+        postStatusNotification(true);
+      } else {
+        closeStatusNotification();
+      }
+      if (typeof pushSync === 'function') pushSync(true);
+    }
+
     // ===== PUSH-СПОВІЩЕННЯ (Cloudflare Worker) =====
     const VAPID_PUBLIC_KEY = 'BAW_kVdUSA6fSb1u-XGUm_2jkVQOdS5J5E0XHWzb1o0-K98oz4XzUzZNE_kCwRwU9zR7kamCmrU0xxawmJ5imxM';
     const pushSeen = {};
@@ -5612,13 +5758,16 @@
         if (!sub) { setPushStatus('err', 'Підписку push втрачено — натисніть «Підключити push» знову.'); return false; }
         const now = Date.now();
         const alerts = computePushSchedule(now);
-        const sig = alerts.map(a => `${a.key}@${Math.round(a.fireAt / 60000)}`).join('|');
+        const statusSnap = computeStatusSnapshot(now);
+        const statusEnabled = state.settings.statusNotifEnabled !== false && !statusPaused;
+        const sig = alerts.map(a => `${a.key}@${Math.round(a.fireAt / 60000)}`).join('|')
+          + `|st:${statusEnabled}:${statusSnap ? statusSnap.mode + ':' + Math.round(statusSnap.loadW || 0) + ':' + Math.round(statusSnap.target) : 'none'}`;
         if (!force && sig === pushLastSig && now - pushLastSyncTs < 15 * 60000) return true;
         pushBusy = true;
         const res = await fetch(cfg.url + '/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Bars-Token': cfg.token },
-          body: JSON.stringify({ id: cfg.id, subscription: sub.toJSON(), alerts })
+          body: JSON.stringify({ id: cfg.id, subscription: sub.toJSON(), alerts, status: { enabled: statusEnabled, snapshot: statusSnap } })
         });
         if (!res.ok) throw new Error(res.status === 401 ? 'невірний токен (HTTP 401)' : 'HTTP ' + res.status);
         pushLastSig = sig;
@@ -5737,6 +5886,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', ev => {
         const d = ev.data || {};
+        if (d.type === 'status-dismissed') { statusPaused = true; return; }
         if (d.type === 'push') {
           showToast(d.visible
             ? `📡 Push отримано (${d.count}). Застосунок відкритий, тому банер не показано — згорніть його`
@@ -5754,6 +5904,7 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         ensureAudioContext();
+        resumeStatus();
         renderTimersAndStatuses();
       } else {
         pushSync(true);
@@ -5769,6 +5920,7 @@
 
     // Push: відновити стан і синхронізувати розклад із Worker
     setInterval(pushTick, 5000);
+    setTimeout(() => { resumeStatus(); }, 2500);
     if (state.settings.pushEnabled) {
       setPushStatus('ok', 'Push увімкнено, перевіряю зв’язок із Worker…');
       cachePushConfig();

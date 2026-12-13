@@ -1,5 +1,5 @@
 // БАРС · Service Worker: офлайн-кеш + push + обробка сповіщень
-const CACHE = 'bars-energy-heat-v6';
+const CACHE = 'bars-energy-heat-v7';
 const CONFIG_CACHE = 'bars-config';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
@@ -53,25 +53,52 @@ async function fetchDueWithRetry() {
   return [];
 }
 
-// Push від Worker: вміст зашифрований усередині push; запасний шлях — запит GET /due
+async function readPushConfig() {
+  try {
+    const res = await (await caches.open(CONFIG_CACHE)).match('config');
+    return res ? await res.json() : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+// Push від Worker: вміст зашифрований усередині push (нагадування + оновлення статусу);
+// запасний шлях — запит GET /due
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
     let items = [];
+    let status = null;
+    let hasPayload = false;
     try {
       if (e.data) {
         const p = e.data.json();
+        hasPayload = true;
         if (p && Array.isArray(p.items)) items = p.items;
+        if (p && p.status && p.status.title) status = p.status;
       }
     } catch (err) {}
-    if (!items.length) items = await fetchDueWithRetry();
+    if (!items.length && !status && !hasPayload) items = await fetchDueWithRetry();
 
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const visible = wins.some(w => w.visibilityState === 'visible');
-    wins.forEach(w => w.postMessage({ type: 'push', count: items.length, visible }));
-    // Застосунок на екрані — він сам показує банер і звук, дублювати не треба
+    if (items.length || !status) wins.forEach(w => w.postMessage({ type: 'push', count: items.length, visible }));
+    // Застосунок на екрані — він сам показує банер, звук і статус, дублювати не треба
     if (visible) return;
 
-    if (!items.length) {
+    if (status) {
+      await self.registration.showNotification(status.title, {
+        body: status.body || '',
+        tag: 'bars-status',
+        silent: true,
+        renotify: false,
+        requireInteraction: true,
+        icon: 'icon-192.png',
+        badge: 'icon-192.png',
+        data: { status: true }
+      });
+    }
+
+    if (!items.length && !status) {
       items = [{ key: 'generic', title: 'БАРС: є нагадування', text: 'Відкрийте застосунок, щоб переглянути.' }];
     }
     await Promise.all(items.slice(-5).map(it => self.registration.showNotification(it.title || 'БАРС', {
@@ -83,6 +110,25 @@ self.addEventListener('push', e => {
       vibrate: [200, 100, 200],
       requireInteraction: true
     })));
+  })());
+});
+
+// Користувач змахнув постійне сповіщення-статус: призупиняємо оновлення до наступного відкриття програми
+self.addEventListener('notificationclose', e => {
+  if (e.notification.tag !== 'bars-status') return;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    wins.forEach(w => w.postMessage({ type: 'status-dismissed' }));
+    const cfg = await readPushConfig();
+    if (cfg && cfg.url && cfg.id && cfg.token) {
+      try {
+        await fetch(`${cfg.url}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Bars-Token': cfg.token },
+          body: JSON.stringify({ id: cfg.id, enabled: false })
+        });
+      } catch (err) {}
+    }
   })());
 });
 
