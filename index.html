@@ -924,7 +924,7 @@
                 <button class="chip-btn" onclick="setEfPercentPreset(50)">50%</button>
                 <button class="chip-btn" onclick="setEfPercentPreset(80)">80%</button>
                 <button class="chip-btn" onclick="setEfPercentPreset(100)">100%</button>
-                <button class="chip-btn" onclick="resetEfCalibration()" title="Скинути калібрування">↺ Калібр.</button>
+                <button class="chip-btn" onclick="askResetEfCalibration()" title="Скинути навчений фон і поправку Вебасти">↺ Скинути навчання</button>
               </div>
               <div class="muted small" style="margin-top:6px;" id="efPercentStatus">Останній зафіксований % перед запуском гени: не вказано</div>
             </div>
@@ -1175,7 +1175,6 @@
         <div class="card-header">
           <h2 class="card-title">📊 Чого навчилася програма</h2>
           <div class="card-header-right">
-            <button class="btn btn-ghost" style="min-height:36px; padding:6px 10px;" onclick="recalculateStats()">🔄 Перерахувати</button>
             <button class="collapse-btn" data-collapse-btn="learned_stats" onclick="toggleCard('learned_stats')" aria-label="Згорнути або розгорнути">▾</button>
           </div>
         </div>
@@ -1471,7 +1470,7 @@
             <li>Далі блок <b>«Залишок EcoFlow»</b> показує орієнтовний % наживо та швидкість розряду (%/год).</li>
             <li>Через 1–2 години введіть реальний % ще раз — розряд відкалібрується (у підписі з'явиться множник ×).</li>
           </ol>
-          <div class="help-note">Програма не бачить станцію, вона оцінює. Чим частіше вводите реальний %, тим точніше. Кнопка «↺ Калібр.» скидає калібрування.</div>
+          <div class="help-note">Програма не бачить станцію, вона оцінює. Чим частіше вводите реальний %, тим точніше. Кнопка «↺ Скинути навчання» повертає початкові значення фону й поправки Вебасти (перед цим програма спитає підтвердження).</div>
         </details>
 
         <details class="help-sec">
@@ -1570,6 +1569,11 @@
             <li>Змініть час запуску та/або вимкнення цілого циклу й збережіть.</li>
             <li>Цикли не можуть накладатися та бути в майбутньому — програма підкаже, якщо час некоректний.</li>
           </ol>
+          <h4>Виправити час заправки</h4>
+          <ol>
+            <li>У «Журналі» біля запису «Повний бак», «Долити», «Задати залишок» чи «Пальне під нуль» натисніть <b>«✎»</b>.</li>
+            <li>Змініть час і збережіть — залишок пального буде перераховано з урахуванням роботи між старим і новим часом.</li>
+          </ol>
           <div class="help-note">Якщо при вимкненні був введений реальний %, а ви зсунули час, цей % уже не відповідає новому моменту й у навчанні більше не враховується.</div>
         </details>
       </div>
@@ -1652,9 +1656,22 @@
     const MAX_LOGS = 1000;
 
     // Версія та історія змін (нові записи додавайте ЗВЕРХУ; кожна зміна = нова версія)
-    const APP_VERSION = 'v1.7';
-    const APP_DATE = '12.12.2026';
+    const APP_VERSION = 'v1.9';
+    const APP_DATE = '13.12.2026';
     const CHANGELOG = [
+      {
+        v: 'v1.9', date: '13.12.2026',
+        items: [
+          'У журналі можна змінити час запису про пальне («Повний бак», «Долити», «Задати», «Під нуль»); залишок пального перераховується з урахуванням роботи між старим і новим часом'
+        ]
+      },
+      {
+        v: 'v1.8', date: '13.12.2026',
+        items: [
+          'Кнопку «↺ Калібр.» перейменовано на «↺ Скинути навчання» і додано підтвердження перед скиданням',
+          'Прибрано зайву кнопку «🔄 Перерахувати» у журналі'
+        ]
+      },
       {
         v: 'v1.7', date: '12.12.2026',
         items: [
@@ -2178,6 +2195,22 @@
       const note = `Калібрування: реальний розряд ${Math.round(dropPct)}% за ${formatHoursShort(H)} → фон ~${Math.round(m.base)} Вт, Вебаста ×${m.webCorr.toFixed(2)}`;
       addLog({ type: 'ef_soc', title: 'Калібрування розряду EcoFlow', detail: note, efPercentBeforeStart: null });
       return note;
+    }
+
+    function askResetEfCalibration() {
+      const m = getLoadModel();
+      if (!m.learned) {
+        showToast('Нічого скидати: навчання розряду ще не було');
+        return;
+      }
+      const baseSet = Math.max(0, Number(state.settings.efBaseLoadW) || 0);
+      const ok = window.confirm(
+        `Скинути навчання розряду?\n\n` +
+        `Зараз навчено: фон ~${Math.round(m.base)} Вт, поправка Вебасти ×${m.webCorr.toFixed(2)} (${m.n} вим.).\n` +
+        `Після скидання програма знову візьме початкові значення: фон ${baseSet} Вт, поправка ×1.\n\n` +
+        `Потужність заряду та уповільнення зарядки не зміняться. Скасувати дію буде неможливо.`
+      );
+      if (ok) resetEfCalibration();
     }
 
     function resetEfCalibration() {
@@ -4588,7 +4621,7 @@
           <td style="white-space:nowrap;">${new Date(item.ts).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
           <td><strong>${esc(item.title)}</strong></td>
           <td>${esc(item.detail || '')}</td>
-          <td style="white-space:nowrap;">${['gen_start', 'gen_stop', 'webasto_start', 'webasto_stop'].includes(item.type) ? `<button class="btn btn-ghost" style="min-height:34px; padding:4px 8px; margin-right:4px;" onclick="openEditCycle('${esc(item.id)}')" title="Змінити час">✎</button>` : ''}<button class="btn btn-ghost btn-danger" style="min-height:34px; padding:4px 8px;" onclick="deleteLog('${esc(item.id)}')">✕</button></td>
+          <td style="white-space:nowrap;">${editBtnHtml(item)}<button class="btn btn-ghost btn-danger" style="min-height:34px; padding:4px 8px;" onclick="deleteLog('${esc(item.id)}')">✕</button></td>
         </tr>`;
 
       const groups = [];
@@ -4683,11 +4716,6 @@
         a.click();
         URL.revokeObjectURL(url);
       } catch (e) {}
-    }
-
-    function recalculateStats() {
-      renderAll();
-      showToast('Статистику перераховано');
     }
 
     function loadSettingsInputs() {
@@ -4835,6 +4863,95 @@
       const cur = journalDayOpen[key] !== undefined ? journalDayOpen[key] : journalDayDefaultOpen(key);
       journalDayOpen[key] = !cur;
       renderJournalAndStats();
+    }
+
+    // ===== РЕДАГУВАННЯ ЧАСУ ЗАПРАВОК (ПАЛЬНОГО) =====
+    // Розпізнає запис про пальне: «встановити рівно X л» (повний бак / задати / під нуль) або «долити X л»
+    function classifyFuelLog(l) {
+      if (!l || (l.type !== 'gen_fuel' && l.type !== 'webasto_fuel')) return null;
+      const t = String(l.title || '');
+      const num = s => parseFloat(String(s).replace(',', '.'));
+      if (typeof l.absLiters === 'number') return { kind: 'abs', value: l.absLiters };
+      let m = t.match(/повний бак[^()]*\((\d+(?:[.,]\d+)?)\s*л\)/);
+      if (m) return { kind: 'abs', value: num(m[1]) };
+      m = t.match(/задано залишок\s+(\d+(?:[.,]\d+)?)\s*л/);
+      if (m) return { kind: 'abs', value: num(m[1]) };
+      if (/під нуль/.test(t)) return { kind: 'abs', value: 0 };
+      if (typeof l.liters === 'number' && l.liters > 0 && /Заправка/.test(t)) return { kind: 'refuel', liters: l.liters };
+      return null;
+    }
+
+    function editBtnHtml(item) {
+      const btn = fn => `<button class="btn btn-ghost" style="min-height:34px; padding:4px 8px; margin-right:4px;" onclick="${fn}('${esc(item.id)}')" title="Змінити час">✎</button>`;
+      if (['gen_start', 'gen_stop', 'webasto_start', 'webasto_stop'].includes(item.type)) return btn('openEditCycle');
+      if ((item.type === 'gen_fuel' || item.type === 'webasto_fuel') && classifyFuelLog(item)) return btn('openEditFuel');
+      return '';
+    }
+
+    // Відтворює ланцюжок подій пального; moveId/moveTs — тимчасово перенести одну подію на інший час
+    function fuelReplay(device, moveId, moveTs) {
+      const fuelType = device === 'gen' ? 'gen_fuel' : 'webasto_fuel';
+      const stopType = device === 'gen' ? 'gen_stop' : 'webasto_stop';
+      const rate = computeLearnedStats().genFuelRate || state.settings.defaultGenRate || 0.8;
+      const evs = [];
+      state.logs.forEach((l, idx) => {
+        let ts = l.ts || 0;
+        if (moveId && l.id === moveId) ts = moveTs;
+        if (l.type === fuelType) {
+          const k = classifyFuelLog(l);
+          if (k) evs.push({ ts, idx, ...k });
+        } else if (l.type === stopType) {
+          let liters;
+          if (device === 'gen') liters = ((Number(l.durationMs) || 0) / 3600000) * rate;
+          else liters = typeof l.fuelUsed === 'number' ? l.fuelUsed : calcSegStats(Array.isArray(l.segments) ? l.segments : []).fuel;
+          evs.push({ ts, idx, kind: 'burn', liters });
+        }
+      });
+      evs.sort((a, b) => (a.ts - b.ts) || (b.idx - a.idx));
+      let level = null;
+      evs.forEach(e => {
+        if (e.kind === 'abs') level = e.value;
+        else if (e.kind === 'refuel') level = (level || 0) + e.liters;
+        else if (typeof level === 'number') level = Math.max(0, level - e.liters);
+      });
+      return level;
+    }
+
+    // Повертає текст помилки або '' якщо час змінено
+    function editFuelEventTime(logId, newTs) {
+      const log = state.logs.find(l => l.id === logId);
+      if (!log) return 'Запис не знайдено';
+      if (!classifyFuelLog(log)) return 'Для цього запису змінити час не можна';
+      if (newTs > Date.now() + 60000) return 'Час не може бути в майбутньому';
+      const device = log.type === 'gen_fuel' ? 'gen' : 'webasto';
+      const oldLevel = fuelReplay(device, null, 0);
+      const newLevel = fuelReplay(device, logId, newTs);
+      const delta = (newLevel || 0) - (oldLevel || 0);
+      log.ts = newTs;
+      if (!String(log.detail || '').includes('час змінено вручну')) log.detail = `${log.detail || ''} Час змінено вручну.`.trim();
+      const key = device === 'gen' ? 'genFuelLiters' : 'webastoFuelLiters';
+      if (typeof state[key] === 'number' && Math.abs(delta) > 0.0001) {
+        state[key] = Math.max(0, +(state[key] + delta).toFixed(2));
+      }
+      delete state.dismissedAlertKeys[device === 'gen' ? 'gen_low_fuel' : 'webasto_low_fuel'];
+      sortLogs();
+      saveState();
+      renderAll();
+      const left = typeof state[key] === 'number' ? ` Залишок тепер ~${state[key]} л.` : '';
+      showToast(`Час змінено.${left}`);
+      return '';
+    }
+
+    function openEditFuel(logId) {
+      ensureAudioContext();
+      const log = state.logs.find(l => l.id === logId);
+      if (!log || !classifyFuelLog(log)) { showToast('Для цього запису змінити час не можна'); return; }
+      openTimeModal({
+        title: '✎ Змінити час заправки',
+        note: 'Залишок пального буде перераховано з урахуванням роботи між старим і новим часом: наприклад, якщо «повний бак» був раніше, пальне, що вигоріло після нього, відніметься.',
+        label1: 'Час події', ts1: log.ts,
+        onConfirm: ts => editFuelEventTime(logId, ts)
+      });
     }
 
     // ===== РЕДАГУВАННЯ ЧАСУ ПОДІЙ І «ЗАПІЗНІЛІ» ДІЇ =====
