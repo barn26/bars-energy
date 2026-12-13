@@ -761,6 +761,14 @@
     .jday-head .muted { font-weight: 500; text-align: right; }
     .jday .table-wrap { border: none; border-radius: 0; }
 
+    /* Щоб заголовки карток і значки не виходили за ширину екрана */
+    .card { min-width: 0; }
+    .card-header { flex-wrap: wrap; }
+    .card-title { min-width: 0; }
+    .card-header-right { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+    .badge { white-space: nowrap; max-width: 100%; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
     .ver-chip {
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(34, 211, 238, 0.35);
@@ -839,12 +847,14 @@
         <div class="card-header">
           <h2 class="card-title">🧠 Розумні підказки та навчання</h2>
           <div class="card-header-right">
-            <span class="badge badge-wait" id="alertStatusBadge">🔊 Звук увімкнено</span>
-            <span class="badge badge-wait" id="cyclesCountBadge">Циклів: 0</span>
             <button class="collapse-btn" data-collapse-btn="smart_hints" onclick="toggleCard('smart_hints')" aria-label="Згорнути або розгорнути">▾</button>
           </div>
         </div>
         <div class="card-body">
+          <div class="badge-row">
+            <span class="badge badge-wait" id="alertStatusBadge">🔊 Звук увімкнено</span>
+            <span class="badge badge-wait" id="cyclesCountBadge">Циклів: 0</span>
+          </div>
           <div class="hints-list" id="smartHints"></div>
         </div>
       </div>
@@ -1274,7 +1284,7 @@
             <input type="number" id="cfgEfCapacityWh" min="100" max="10000" step="1" style="width:100%; margin-top:4px;" />
           </div>
           <div>
-            <label class="muted small">Фонове навантаження на EcoFlow без Вебасти (Вт, роутер/світло/зарядки)</label>
+            <label class="muted small">Початкове фонове навантаження на EcoFlow без Вебасти (Вт, роутер/світло/зарядки). Далі програма уточнить його сама за вашими реальними %</label>
             <input type="number" id="cfgEfBaseLoadW" min="0" max="2000" step="5" style="width:100%; margin-top:4px;" />
           </div>
           <div>
@@ -1500,7 +1510,7 @@
           <ul>
             <li>Запам'ятовує, з якого % ви зазвичай запускаєте і вимикаєте гену, і нагадує при наближенні до цього %.</li>
             <li>Звички запуску Вебасти шукає окремо для дня й ночі — до трьох 3-годинних вікон у кожній частині (межі дня й ночі задаються в «Дані»). Для генератора час доби не важливий — він вчиться за відсотками EcoFlow (плитка «Навчання генератора» у «Журналі» показує, скільки вимірювань уже зібрано).</li>
-            <li>Калібрує розряд та зарядку за вашими реальними %.</li>
+            <li>Калібрує розряд та зарядку за вашими реальними %. Фонове навантаження з «Дані» — лише стартова цифра: програма сама уточнює реальний фон і поправку до потужності Вебасти (найкраще — вводити реальний % і коли Вебаста вимкнена, і коли працює).</li>
             <li>У «Журналі» події згруповано по днях: сьогодні розгорнуто, попередні дні — по тапу на дату.</li>
             <li>Результати дивіться у вкладці <b>«Журнал»</b> → «Чого навчилася програма». Для навчання потрібно кілька циклів (налаштування «Мінімум повторів»).</li>
           </ul>
@@ -1642,9 +1652,16 @@
     const MAX_LOGS = 1000;
 
     // Версія та історія змін (нові записи додавайте ЗВЕРХУ; кожна зміна = нова версія)
-    const APP_VERSION = 'v1.6';
+    const APP_VERSION = 'v1.7';
     const APP_DATE = '12.12.2026';
     const CHANGELOG = [
+      {
+        v: 'v1.7', date: '12.12.2026',
+        items: [
+          'Програма сама вчить фонове навантаження EcoFlow і поправку до потужності Вебасти за вашими реальними % (цифра в «Дані» стала початковою) — точніший % заряду/розряду',
+          'Виправлено шапку картки «Розумні підказки»: значки статусу винесено в окремий рядок, заголовки карток більше не розпирають екран'
+        ]
+      },
       {
         v: 'v1.6', date: '12.12.2026',
         items: [
@@ -1740,6 +1757,7 @@
         efChargeAnchor: null,
         efCalibK: 1,
         efCalibN: 0,
+        efFit: null,
         efChargeEndF: 0.2,
         efChargeCalibN: 0,
         efRefIsMeasured: false,
@@ -2140,19 +2158,24 @@
       saveEfPercentManual();
     }
 
-    // Калібрування розряду: порівнюємо реальний % із модельним споживанням між двома виміряними показаннями
+    // Калібрування розряду: реальний % між двома виміряними показаннями → навчання фону й поправки Вебасти
     function calibrateFromReading(pct, now) {
       if (state.genRunning || !state.efRefIsMeasured || typeof state.efReferenceSoc !== 'number' || !state.efReferenceTs) return '';
       const ef = computeEcoFlowLoadAndSoc(computeLearnedStats(), now);
-      const elapsedH = (now - state.efReferenceTs) / 3600000;
+      const H = ef.hoursSinceRef;
       const dropPct = state.efReferenceSoc - pct;
-      if (elapsedH < 0.5 || dropPct < 3 || !(ef.whModelRaw > 1)) return '';
-      const sample = Math.max(0.3, Math.min(3, ((dropPct / 100) * ef.capWh) / ef.whModelRaw));
-      const n = Number(state.efCalibN) || 0;
-      const prev = Number(state.efCalibK) || 1;
-      state.efCalibK = +(n === 0 ? sample : prev * 0.6 + sample * 0.4).toFixed(3);
-      state.efCalibN = n + 1;
-      const note = `Калібрування: реальний розряд ${Math.round(dropPct)}% за ${formatHoursShort(elapsedH)} → множник ×${state.efCalibK.toFixed(2)}`;
+      if (H < 0.5 || dropPct < 3) return '';
+      const actualWh = (dropPct / 100) * ef.capWh;
+      const modelWh = ef.whConsumedSinceRef;
+      if (!(modelWh > 1)) return '';
+      const ratio = actualWh / modelWh;
+      if (ratio > 5 || ratio < 0.2) {
+        return 'Реальний розряд дуже відрізняється від розрахунку — вимірювання не використано (перевірте введений %).';
+      }
+      addFitObservation(H, ef.webTableWh, actualWh, Math.max(0.1, Math.min(1, Math.pow(dropPct / 6, 2))));
+      state.efCalibN = (Number(state.efCalibN) || 0) + 1;
+      const m = getLoadModel();
+      const note = `Калібрування: реальний розряд ${Math.round(dropPct)}% за ${formatHoursShort(H)} → фон ~${Math.round(m.base)} Вт, Вебаста ×${m.webCorr.toFixed(2)}`;
       addLog({ type: 'ef_soc', title: 'Калібрування розряду EcoFlow', detail: note, efPercentBeforeStart: null });
       return note;
     }
@@ -2160,9 +2183,10 @@
     function resetEfCalibration() {
       state.efCalibK = 1;
       state.efCalibN = 0;
+      state.efFit = null;
       saveState();
       renderAll();
-      showToast('Калібрування скинуто');
+      showToast('Калібрування розряду скинуто');
     }
 
     function saveEfPercentManual() {
@@ -3548,33 +3572,81 @@
       return baseWatts;
     }
 
+    // ===== Модель навантаження EcoFlow: фон (Вт) + поправка до потужності Вебасти за таблицею =====
+    // Параметри навчаються за реальними % (метод найменших квадратів зі слабким «початковим припущенням»)
+    function solveEfFit(f) {
+      const w0 = 0.05;
+      const A11 = f.s11 + 4 * w0;
+      const A12 = f.s12;
+      const A22 = f.s22 + 1600 * w0;
+      const r1 = f.s1y + 4 * f.priorB * w0;
+      const r2 = f.s2y + 1600 * f.priorC * w0;
+      const det = A11 * A22 - A12 * A12;
+      let b = f.priorB;
+      let c = f.priorC;
+      if (Math.abs(det) > 1e-9) {
+        b = (r1 * A22 - r2 * A12) / det;
+        c = (A11 * r2 - A12 * r1) / det;
+      }
+      return { b: Math.max(0, Math.min(2000, b)), c: Math.max(0.3, Math.min(3, c)) };
+    }
+
+    function getLoadModel() {
+      const baseRaw = Number(state.settings.efBaseLoadW);
+      const baseSet = Math.max(0, isFinite(baseRaw) ? baseRaw : 45);
+      const f = state.efFit;
+      if (f && f.n > 0) {
+        const sol = solveEfFit(f);
+        return { base: sol.b, webCorr: sol.c, learned: true, n: f.n };
+      }
+      // Сумісність зі старим одним множником калібрування
+      const K = Math.max(0.3, Math.min(3, Number(state.efCalibK) || 1));
+      return { base: baseSet * K, webCorr: K, learned: false, n: 0 };
+    }
+
+    // H — години, webWh — енергія Вебасти за таблицею (Вт·год), y — реально витрачено (Вт·год), w — вага
+    function addFitObservation(H, webWh, y, w) {
+      let f = state.efFit;
+      if (!f || typeof f.n !== 'number') {
+        const m = getLoadModel();
+        f = state.efFit = { s11: 0, s12: 0, s22: 0, s1y: 0, s2y: 0, n: 0, priorB: m.base, priorC: m.webCorr };
+      }
+      const d = 0.85; // старі вимірювання поступово «забуваються»
+      f.s11 *= d; f.s12 *= d; f.s22 *= d; f.s1y *= d; f.s2y *= d;
+      f.s11 += w * H * H;
+      f.s12 += w * H * webWh;
+      f.s22 += w * webWh * webWh;
+      f.s1y += w * H * y;
+      f.s2y += w * webWh * y;
+      f.n += 1;
+    }
+
     function computeEcoFlowLoadAndSoc(stats, now = Date.now()) {
       const capWh = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
-      const learnedBaseW = stats && stats.learnedBaseLoadW ? stats.learnedBaseLoadW : null;
-      const baseRaw = Number(state.settings.efBaseLoadW);
-      const baseW = Math.max(0, isFinite(baseRaw) ? baseRaw : 45);
-      const effectiveBaseW = learnedBaseW || baseW;
+      const model = getLoadModel();
+      const webCorr = model.webCorr;
+      const effectiveBaseW = Math.round(model.base);
 
-      const webastoW = getCurrentWebastoWatts(now);
+      const webTableW = getCurrentWebastoWatts(now);
+      const webastoW = Math.round(webTableW * webCorr);
       const isGlowPlug = state.webastoRunning && state.webastoStartTs && (now - state.webastoStartTs) < 120000;
-      const calibK = Math.max(0.3, Math.min(3, Number(state.efCalibK) || 1));
-      const rawTotalLoadW = effectiveBaseW + webastoW;
-      const totalLoadW = Math.round(rawTotalLoadW * calibK);
+      const rawTotalLoadW = model.base + webTableW * webCorr;
+      const totalLoadW = Math.round(rawTotalLoadW);
       const drainPctPerHour = (totalLoadW / capWh) * 100;
-      const drainMultiplier = effectiveBaseW > 0 ? (rawTotalLoadW / effectiveBaseW) : 1;
+      const drainMultiplier = model.base > 0 ? (rawTotalLoadW / model.base) : 1;
 
       // Розрахунок витраченої енергії з моменту останнього опорного % (efReferenceTs)
       let estSoc = null;
       let whConsumedSinceRef = 0;
       let remainingHours = null;
+      let hoursSinceRef = 0;
+      let webTableWh = 0;
 
       if (typeof state.efReferenceSoc === 'number' && state.efReferenceTs && !state.genRunning) {
         const refTs = state.efReferenceTs;
-        const elapsedHours = Math.max(0, (now - refTs) / 3600000);
-        // Базове споживання за весь час від refTs
-        whConsumedSinceRef += elapsedHours * effectiveBaseW;
+        hoursSinceRef = Math.max(0, (now - refTs) / 3600000);
 
-        // Додаємо енергію роботи Вебасти по кожному сегменту P1..P6 після refTs
+        // Енергія Вебасти за таблицею по кожному сегменту P1..P6 після refTs
         const segments = [...(state.webastoModeSegments || [])];
         if (state.webastoRunning && state.webastoModeStartTs) {
           segments.push({
@@ -3597,16 +3669,17 @@
           if (e > s) {
             const mInfo = getWebastoModeInfo(seg.mode);
             const w = mInfo ? mInfo.watts : 18;
-            whConsumedSinceRef += ((e - s) / 3600000) * w;
+            webTableWh += ((e - s) / 3600000) * w;
           }
         });
 
         // Імпульси свічки розжарювання (старт + продувка ~3.5 Вт·год за цикл)
         if (typeof state.webastoSurgeWhPending === 'number' && state.webastoSurgeWhPending > 0) {
-          whConsumedSinceRef += state.webastoSurgeWhPending;
+          webTableWh += state.webastoSurgeWhPending;
         }
 
-        const pctDropped = ((whConsumedSinceRef * calibK) / capWh) * 100;
+        whConsumedSinceRef = model.base * hoursSinceRef + webTableWh * webCorr;
+        const pctDropped = (whConsumedSinceRef / capWh) * 100;
         estSoc = Math.max(0, Math.min(100, +(state.efReferenceSoc - pctDropped).toFixed(1)));
         const remWh = (estSoc / 100) * capWh;
         remainingHours = totalLoadW > 0 ? (remWh / totalLoadW) : null;
@@ -3615,15 +3688,20 @@
       return {
         capWh,
         effectiveBaseW,
+        baseW: model.base,
+        webCorr,
+        learned: model.learned,
+        fitN: model.n,
         webastoW,
         isGlowPlug,
         totalLoadW,
         drainPctPerHour,
         drainMultiplier,
         estSoc,
-        whConsumedSinceRef: whConsumedSinceRef * calibK,
-        whModelRaw: whConsumedSinceRef,
-        calibK,
+        whConsumedSinceRef,
+        hoursSinceRef,
+        webTableWh,
+        calibK: webCorr,
         remainingHours
       };
     }
@@ -4204,7 +4282,7 @@
         } else if (typeof efLoad.estSoc === 'number') {
           socVal = efLoad.estSoc;
           trend = `⬇ −${efLoad.drainPctPerHour.toFixed(1)}%/год`;
-          note = `Навантаження ${efLoad.totalLoadW} Вт · вистачить ~${formatHoursShort(efLoad.remainingHours)}${(state.efCalibN || 0) > 0 ? ` · калібр. ×${efLoad.calibK.toFixed(2)} (${state.efCalibN})` : ' · ще не відкалібровано'}`;
+          note = `Навантаження ${efLoad.totalLoadW} Вт · вистачить ~${formatHoursShort(efLoad.remainingHours)}${efLoad.learned ? ` · фон ~${efLoad.effectiveBaseW} Вт (навчено, ${efLoad.fitN} вим.)` : ` · фон ${efLoad.effectiveBaseW} Вт (початковий)`}`;
         } else {
           note = 'Вкажіть поточний % EcoFlow нижче — далі він рахуватиметься сам.';
         }
@@ -4431,8 +4509,7 @@
         `;
       }
       const efCapStat = Math.max(100, Number(state.settings.efCapacityWh) || 1024);
-      const baseWStat = Math.max(0, Number(state.settings.efBaseLoadW) || 0);
-      const kStat = Math.max(0.3, Math.min(3, Number(state.efCalibK) || 1));
+      const loadModel = getLoadModel();
       const winText = g => {
         if (!g || !g.total) return 'запусків ще немає';
         if (g.confirmed) return `${g.windows.map(w => `${w.label} (${w.count})`).join(' · ')} з ${g.total}`;
@@ -4440,7 +4517,7 @@
       };
       const needLearn = state.settings.minRepeats || 3;
       const learnLine = (val, n) => (val !== null ? `~${val}% (за ${n})` : `навчається (${n} з ${needLearn})`);
-      const drainFor = w => (((baseWStat + w) * kStat) / efCapStat * 100).toFixed(1);
+      const drainFor = w => (((loadModel.base + w * loadModel.webCorr) / efCapStat) * 100).toFixed(1);
       const chargeNetPct = ((Math.max(100, Number(state.settings.efChargePowerW) || 600) / efCapStat) * 100).toFixed(1);
       const metricsWrap = document.getElementById('learnedMetrics');
       metricsWrap.innerHTML = `
@@ -4473,7 +4550,7 @@
         <div class="pill-stat">
           <div class="muted small">🔋 Розряд EcoFlow (% на годину)</div>
           <div class="num">−${drainFor(0)}%/год</div>
-          <div class="muted small">З Вебастою: P-02 −${drainFor(18)} · P-04 −${drainFor(31)} · P-06 −${drainFor(46)}${(state.efCalibN || 0) > 0 ? ` · калібр. ×${kStat.toFixed(2)}` : ''}${stats.typicalStartPct !== null ? ` · зазвичай гену запускаєте при ~${stats.typicalStartPct}%` : ''}</div>
+          <div class="muted small">З Вебастою: P-02 −${drainFor(18)} · P-04 −${drainFor(31)} · P-06 −${drainFor(46)}${loadModel.learned ? ` · фон навчено ~${Math.round(loadModel.base)} Вт (${loadModel.n} вим.), Вебаста ×${loadModel.webCorr.toFixed(2)}` : ` · фон початковий ${Math.round(loadModel.base)} Вт`}${stats.typicalStartPct !== null ? ` · зазвичай гену запускаєте при ~${stats.typicalStartPct}%` : ''}</div>
         </div>
       `;
 
@@ -5348,7 +5425,7 @@
       const efLoad = computeEcoFlowLoadAndSoc(stats, now);
       const thr = Number(s.efLowSocAlert) || 20;
       let loadW = efLoad.totalLoadW;
-      if (state.webastoRunning) loadW = (efLoad.effectiveBaseW + getWebastoModeInfo(state.webastoMode).watts) * efLoad.calibK;
+      if (state.webastoRunning) loadW = efLoad.baseW + getWebastoModeInfo(state.webastoMode).watts * efLoad.webCorr;
       if (!state.genRunning && typeof efLoad.estSoc === 'number' && efLoad.estSoc > thr && loadW > 0) {
         const hrs = (((efLoad.estSoc - thr) / 100) * efLoad.capWh) / loadW;
         add('ef_low_soc', now + hrs * 3600000,
